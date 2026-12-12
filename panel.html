@@ -60,6 +60,26 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 .calg button.td{border:2px solid var(--acc)}
 .calg button.sel{outline:3px solid var(--forest)}
 .today{background:var(--acc);color:#15251b;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800}
+.calg button i.tutup{background:light-dark(#e3e3e3,#3a3a3a);color:var(--mute)}
+.set h2{font-size:18px;margin:0 0 4px}
+.set .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.fg label,.fl{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+.set input[type=text],.set input[type=number],.set input[type=date],.set select,.set textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
+.ck{display:flex!important;align-items:center;gap:8px;min-height:44px;color:var(--ink)!important;font-weight:600}
+.ck input{width:20px;height:20px;accent-color:var(--forest)}
+.it{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;margin-bottom:10px}
+.it summary{font-weight:800;color:var(--ink);font-size:16px;min-height:40px}
+.it summary small{font-weight:600;color:var(--mute)}
+.it.off{opacity:.6}
+.add{min-height:44px;border-radius:12px;border:1px dashed var(--forest);background:transparent;color:var(--forest);font-weight:800;padding:8px 14px;cursor:pointer;width:100%}
+.del{min-height:40px;border-radius:10px;border:1px solid #d0442c;background:transparent;color:#d0442c;font-weight:700;padding:6px 12px;cursor:pointer;justify-self:start}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:99px;padding:4px 6px 4px 12px;font-size:14px}
+.chips button{border:0;background:transparent;color:var(--ink);font-size:18px;width:30px;height:30px;cursor:pointer}
+.savebar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:10px;align-items:center;z-index:4}
+.savebar .btn{flex:1}
+.savebar span{font-size:13px;color:var(--warn);font-weight:700}
 </style>
 </head>
 <body>
@@ -95,7 +115,7 @@ const rm=n=>'RM'+(Number(n)||0).toLocaleString('en-MY');
 const fmt=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:s||'-'};
 const today=(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})();
 const BAKI_HARI=null; // null = baki semasa check-in
-const DEP_KESELAMATAN=50;
+let TS=null,TSA='';const DK=()=>TS?Number(TS.depKeselamatan)||0:50,CIN=()=>TS?TS.checkin:'2pm',COUT=()=>TS?TS.checkout:'12pm';
 const unit=x=>String(x.bilik||'').split(',').filter(s=>s.trim()).length;
 const akhirBaki=x=>{if(!x.cin||BAKI_HARI==null)return null;const d=new Date(x.cin+'T00:00');d.setDate(d.getDate()-BAKI_HARI);const s=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return s>String(x.masa||'').split(' ')[0].split('/').reverse().join('-')?s:null};
 const telWA=t=>{let d=String(t).replace(/\D/g,'');if(d.startsWith('0'))d='6'+d;else if(d.startsWith('1'))d='60'+d;return d};
@@ -104,7 +124,7 @@ async function api(body){const r=await fetch(API,{method:'POST',headers:{'Conten
 
 async function masuk(pin){
   $('lerr').hidden=true;$('masuk').disabled=true;$('masuk').textContent='Menyemak...';
-  try{PIN=pin;const r=await api({op:'masuk'});if(!r.ok)throw new Error(r.err||'Gagal');store.set('pinAD',pin);$('login').hidden=true;$('panel').hidden=false;$('keluar').hidden=false;await muat()}
+  try{PIN=pin;const r=await api({op:'masuk'});if(!r.ok)throw new Error(r.err||'Gagal');store.set('pinAD',pin);$('login').hidden=true;$('panel').hidden=false;$('keluar').hidden=false;muatTetapan();await muat()}
   catch(e){PIN='';store.set('pinAD',null);$('lerr').hidden=false;$('lerr').textContent=e.message==='Failed to fetch'?'Tiada sambungan internet':e.message}
   finally{$('masuk').disabled=false;$('masuk').textContent='Masuk'}
 }
@@ -116,7 +136,7 @@ async function muat(senyap){
     const baru=DATA.length&&r.list.filter(x=>x.status==='Baru'&&!DATA.some(d=>d.id===x.id)).length;
     DATA=r.list;
     const fokus=document.activeElement&&document.activeElement.matches('textarea,select');
-    if(!senyap||!fokus)render();
+    if(TAB==='tetapan'){if(!senyap)render()}else if(!senyap||!fokus)render();
     const d=new Date();$('masaK').textContent=`Dikemas kini ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · auto setiap minit`;
     if(baru)toast(`${baru} tempahan baru masuk`);
   }catch(e){if(!senyap)$('list').innerHTML=`<p class="empty">Gagal memuatkan: ${esc(e.message)}</p>`}
@@ -124,7 +144,7 @@ async function muat(senyap){
 }
 setInterval(()=>{if(PIN&&document.visibilityState==='visible')muat(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(PIN&&document.visibilityState==='visible')muat(true)});
-const TABS=[['kalendar','Kalendar',x=>false],['tindakan','Perlu tindakan',x=>x.status==='Baru'],['datang','Akan datang',x=>(x.status==='Deposit diterima'||x.status==='Selesai bayar')&&x.cout>=today],['hariini','Hari ini',x=>x.status!=='Batal'&&x.cin<=today&&x.cout>=today],['semua','Semua',x=>true]];
+const TABS=[['kalendar','Kalendar',x=>false],['tindakan','Perlu tindakan',x=>x.status==='Baru'],['datang','Akan datang',x=>(x.status==='Deposit diterima'||x.status==='Selesai bayar')&&x.cout>=today],['hariini','Hari ini',x=>x.status!=='Batal'&&x.cin<=today&&x.cout>=today],['semua','Semua',x=>true],['tetapan','Tetapan',x=>false]];
 const BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
 const pad=n=>String(n).padStart(2,'0');
 let kY=new Date().getFullYear(),kM=new Date().getMonth(),kDay=today;
@@ -132,18 +152,21 @@ function kalendar(){
   const ym=`${kY}-${pad(kM+1)}`,first=new Date(kY,kM,1),off=(first.getDay()+6)%7,dim=new Date(kY,kM+1,0).getDate();
   const aktif=DATA.filter(x=>x.status!=='Batal');
   const malam=ds=>aktif.filter(x=>x.cin<=ds&&ds<x.cout);
+  const tutup=ds=>TS?(TS.tutup||[]).filter(t=>t.dari<=ds&&ds<=t.hingga):[];
   let h=`<div class="box"><div class="calh"><button type="button" data-km="-1" aria-label="Bulan sebelum">‹</button><b>${BULAN[kM]} ${kY}</b><button type="button" data-km="1" aria-label="Bulan seterusnya">›</button></div><div class="calg">`+['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(off);
   for(let d=1;d<=dim;d++){const ds=`${ym}-${pad(d)}`,L=malam(ds);
-    h+=`<button type="button" data-kday="${ds}" class="${ds===today?'td':''} ${ds===kDay?'sel':''}"><b>${d}</b>${L.slice(0,3).map(x=>`<i class="${x.status==='Baru'?'baru':''}">${esc(String(x.bilik).split(',').map(b=>b.trim().slice(0,3)).join(','))}</i>`).join('')}${L.length>3?`<i>+${L.length-3}</i>`:''}</button>`}
-  h+=`</div><p class="meta" style="margin-bottom:0">Hijau = deposit diterima. Kuning = baru, belum bayar. Tekan tarikh untuk lihat butiran.</p></div>`;
+    const Tt=tutup(ds);h+=`<button type="button" data-kday="${ds}" class="${ds===today?'td':''} ${ds===kDay?'sel':''}"><b>${d}</b>${Tt.map(t=>`<i class="tutup">Tutup ${esc(t.bilik==='Semua'?'semua':t.bilik.slice(0,3))}</i>`).join('')}${L.slice(0,3).map(x=>`<i class="${x.status==='Baru'?'baru':''}">${esc(String(x.bilik).split(',').map(b=>b.trim().slice(0,3)).join(','))}</i>`).join('')}${L.length>3?`<i>+${L.length-3}</i>`:''}</button>`}
+  h+=`</div><p class="meta" style="margin-bottom:0">Hijau = deposit diterima. Kuning = baru, belum bayar. Kelabu = ditutup. Tekan tarikh untuk lihat butiran.</p></div>`;
   const L=malam(kDay).sort((a,b)=>a.status==='Baru'?1:-1);
-  h+=`<h2 style="font-size:18px;margin:4px 0">Malam ${fmt(kDay)}: ${L.length?L.length+' tempahan':'tiada tempahan'}</h2>`+L.map(card).join('');
+  const Tk=tutup(kDay);
+  h+=`<h2 style="font-size:18px;margin:4px 0">Malam ${fmt(kDay)}: ${L.length?L.length+' tempahan':'tiada tempahan'}</h2>`+Tk.map(t=>`<p class="meta" style="margin:0">Ditutup: ${esc(t.bilik)}${t.sebab?' ('+esc(t.sebab)+')':''}</p>`).join('')+L.map(card).join('');
   $('list').innerHTML=h;
 }
 function render(){
-  $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
-  $('cari').hidden=TAB==='kalendar';
+  $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'||t[0]==='tetapan'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
+  $('cari').hidden=TAB==='kalendar'||TAB==='tetapan';$('muat').hidden=TAB==='tetapan';
   if(TAB==='kalendar')return kalendar();
+  if(TAB==='tetapan')return tetapan();
   const f=TABS.find(t=>t[0]===TAB)[2],q=$('cari').value.trim().toLowerCase();
   let L=DATA.filter(f).filter(x=>!q||[x.nama,x.tel,x.id,x.bilik,x.emel].join(' ').toLowerCase().includes(q));
   if(TAB==='datang'||TAB==='hariini')L=L.slice().sort((a,b)=>a.cin<b.cin?-1:1);
@@ -154,10 +177,10 @@ function msg(x,jenis){
   const baki=(Number(x.jumlah)||0)-(x.status==='Selesai bayar'?Number(x.jumlah)||0:Number(x.deposit)||0);
   const lr=linkResit(x);
   const T={
-    sah:`Assalamualaikum ${x.nama}, terima kasih! Deposit ${rm(x.deposit)} untuk tempahan ${x.id} di Chalet Atuk Dolah telah kami terima.\n\nCheck-in: ${fmt(x.cin)} (2pm)\nCheck-out: ${fmt(x.cout)} (12pm)\nBilik: ${x.bilik}\nBaki: ${rm(baki)}, ${ab?'sebelum '+fmt(ab):'semasa check-in'}\nDeposit keselamatan: ${rm(DEP_KESELAMATAN*unit(x))} tunai semasa check-in (dipulangkan semasa check-out)${lr?`\n\nResit anda: ${lr}`:''}`,
+    sah:`Assalamualaikum ${x.nama}, terima kasih! Deposit ${rm(x.deposit)} untuk tempahan ${x.id} di Chalet Atuk Dolah telah kami terima.\n\nCheck-in: ${fmt(x.cin)} (${CIN()})\nCheck-out: ${fmt(x.cout)} (${COUT()})\nBilik: ${x.bilik}\nBaki: ${rm(baki)}, ${ab?'sebelum '+fmt(ab):'semasa check-in'}\nDeposit keselamatan: ${rm(DK()*unit(x))} tunai semasa check-in (dipulangkan semasa check-out)${lr?`\n\nResit anda: ${lr}`:''}`,
     resit:`Assalamualaikum ${x.nama}, ini ${x.status==='Selesai bayar'?'resit bayaran penuh':x.status==='Deposit diterima'?'resit deposit':'invois'} untuk tempahan ${x.id} di Chalet Atuk Dolah:\n${lr}\n\nTerima kasih!`,
     baki:`Assalamualaikum ${x.nama}, peringatan mesra untuk tempahan ${x.id} di Chalet Atuk Dolah pada ${fmt(x.cin)}. Baki ${rm(baki)} perlu dijelaskan ${ab?'sebelum '+fmt(ab):'semasa check-in'} melalui QR DuitNow yang sama (rujukan ${x.id}), dan hantar resit di sini ya. Terima kasih!`,
-    tiba:`Assalamualaikum ${x.nama}, kami tak sabar menyambut anda di Chalet Atuk Dolah!\n\nCheck-in: ${fmt(x.cin)} mulai 2pm\nCheck-out: ${fmt(x.cout)} sebelum 12pm\nBilik: ${x.bilik}\nBaki: ${rm(baki)} + deposit keselamatan ${rm(DEP_KESELAMATAN*unit(x))} (tunai, dipulangkan semasa check-out)\nSarapan: 8.00 hingga 8.30 pagi di beranda\nLokasi: ${MAPS}\n\nJangan lupa bawa biskut atau roti untuk beri ikan makan di sungai. Jumpa nanti!`,
+    tiba:`Assalamualaikum ${x.nama}, kami tak sabar menyambut anda di Chalet Atuk Dolah!\n\nCheck-in: ${fmt(x.cin)} mulai ${CIN()}\nCheck-out: ${fmt(x.cout)} sebelum ${COUT()}\nBilik: ${x.bilik}\nBaki: ${rm(baki)} + deposit keselamatan ${rm(DK()*unit(x))} (tunai, dipulangkan semasa check-out)${TS&&TS.sarapan?'\nSarapan: '+TS.sarapan:''}\nLokasi: ${MAPS}\n\nJangan lupa bawa biskut atau roti untuk beri ikan makan di sungai. Jumpa nanti!`,
     terima:`Assalamualaikum ${x.nama}, terima kasih kerana menginap di Chalet Atuk Dolah! Semoga seronok bersama keluarga. Kalau sudi, kongsikan pengalaman anda di Google Maps: ${MAPS}\n\nKami nantikan kedatangan anda lagi.`
   };
   return `https://wa.me/${telWA(x.tel)}?text=${encodeURIComponent(T[jenis])}`;
@@ -189,6 +212,69 @@ async function tukar(sel,paksa){
   }catch(e){sel.value=x.status;toast('Gagal: '+e.message)}finally{sel.disabled=false}
 }
 function sahkan(teks){return new Promise(res=>{const d=document.createElement('div');d.className='toast';d.style.bottom='auto';d.style.top='30%';d.innerHTML=`<p style="margin-top:0">${esc(teks)}</p><div class="row"><button class="btn" type="button" data-y="1">Ya, teruskan</button><button class="btn" type="button" data-y="0" style="background:#555">Batal</button></div>`;document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(!b)return;d.remove();res(b.dataset.y==='1')})})}
+// ---------- Tetapan ----------
+const HARIP=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+let TE=null,ubah=false;
+async function muatTetapan(){try{const r=await api({op:'tetapan'});if(r.ok){TS=r.t;TSA=JSON.stringify(r.t);if(TAB==='kalendar')render()}}catch(e){}}
+const val=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+function setv(o,p,v){const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v}
+const tx=(p,lbl,type,extra)=>`<label>${lbl}<input type="${type||'text'}" data-f="${p}" value="${esc(val(TE,p))}" ${type==='number'?'inputmode="numeric" min="0"':''} ${extra||''}></label>`;
+const ck=(p,lbl)=>`<label class="ck"><input type="checkbox" data-f="${p}" ${val(TE,p)?'checked':''}>${lbl}</label>`;
+function tetapan(){
+  if(!TS){$('list').innerHTML='<p class="empty">Memuatkan tetapan...</p>';muatTetapan().then(()=>{if(TAB==='tetapan')render()});return}
+  if(!TE){TE=JSON.parse(JSON.stringify(TS));ubah=false}
+  const bil=TE.bilik.map((b,i)=>`<details class="it${b.aktif===false?' off':''}"><summary>${esc(b.nama||'Bilik baru')} <small>· ${rm(b.harga)}${b.hargaHujung?' / hujung '+rm(b.hargaHujung):''}${b.aktif===false?' · disembunyikan':''}</small></summary>
+<div class="fg">${tx(`bilik.${i}.nama`,'Nama bilik')}${tx(`bilik.${i}.harga`,'Harga biasa (RM/malam)','number')}${tx(`bilik.${i}.hargaHujung`,'Harga hujung minggu/cuti (0 = sama)','number')}${tx(`bilik.${i}.pax`,'Pax (teks, cth 4 pax)')}${tx(`bilik.${i}.paxMaks`,'Pax maksimum','number')}${tx(`bilik.${i}.sarapan`,'Sarapan untuk (orang)','number')}</div>
+<label class="fl">Katil<input type="text" data-f="bilik.${i}.katil" value="${esc(b.katil)}"></label>
+<div class="row">${ck(`bilik.${i}.sofa`,'Ada sofa')}${ck(`bilik.${i}.beranda`,'Ada beranda')}${ck(`bilik.${i}.aktif`,'Tunjuk di laman')}</div>
+${(b.gambar||[]).length?'':'<p class="meta" style="margin:0">Belum ada gambar. Hantar gambar bilik kepada Chek Chop untuk dipasang.</p>'}
+<button type="button" class="del" data-del="bilik.${i}">Padam bilik ini</button></details>`).join('');
+  const tam=TE.tambahan.map((a,i)=>`<div class="it${a.aktif===false?' off':''}"><div class="fg">${tx(`tambahan.${i}.nama`,'Nama item')}${tx(`tambahan.${i}.harga`,'Harga (RM/malam)','number')}<label>Ikon<select data-f="tambahan.${i}.ikon">${[['dapur','Dapur'],['bbq','BBQ'],['dewan','Dewan'],['lain','Lain-lain']].map(o=>`<option value="${o[0]}"${a.ikon===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div><div class="row">${ck(`tambahan.${i}.aktif`,'Tunjuk di laman')}<button type="button" class="del" data-del="tambahan.${i}">Padam</button></div></div>`).join('');
+  const akt=TE.aktiviti.map((a,i)=>`<div class="it"><div class="fg">${tx(`aktiviti.${i}.nama`,'Aktiviti')}${tx(`aktiviti.${i}.info`,'Keterangan / harga')}</div><button type="button" class="del" data-del="aktiviti.${i}">Padam</button></div>`).join('');
+  const bilikOpt=['Semua',...TE.bilik.map(b=>b.nama)].map(n=>`<option>${esc(n)}</option>`).join('');
+  $('list').innerHTML=`<div class="set" style="display:grid;gap:14px">
+<div class="box"><h2>Pengumuman</h2><p class="sub">Dipaparkan di atas laman tempahan. Kosongkan jika tiada.</p><textarea data-f="pengumuman" rows="2" placeholder="Contoh: Promosi cuti sekolah, diskaun 10% untuk 2 malam ke atas">${esc(TE.pengumuman)}</textarea></div>
+<div class="box"><h2>Bilik dan harga</h2><p class="sub">Tekan nama bilik untuk ubah. Elak tukar nama bilik yang ada tempahan akan datang.</p>${bil}<button type="button" class="add" data-tambah="bilik">+ Tambah bilik</button></div>
+<div class="box"><h2>Harga hujung minggu dan cuti</h2><p class="sub">Malam yang guna "harga hujung minggu/cuti" bilik. Bilik tanpa harga hujung minggu kekal harga biasa.</p>
+<div class="row">${HARIP.map((h,d)=>`<label class="ck"><input type="checkbox" data-hujung="${d}" ${TE.hujung.includes(d)?'checked':''}>Malam ${h}</label>`).join('')}</div>
+<p class="fl" style="margin:12px 0 4px">Tarikh cuti umum / sekolah (malam)</p><div class="row"><input type="date" id="cutiBaru" min="${today}" style="flex:1 1 160px"><button type="button" class="btn" data-cuti="1">Tambah</button></div>
+<div class="chips">${TE.cuti.map((c,i)=>`<span>${fmt(c)}<button type="button" data-del="cuti.${i}" aria-label="Buang ${fmt(c)}">×</button></span>`).join('')||'<span class="meta" style="background:none">Tiada tarikh cuti</span>'}</div></div>
+<div class="box"><h2>Tutup tarikh</h2><p class="sub">Untuk baiki, guna sendiri atau cuti chalet. Bilik ditutup tak boleh ditempah oleh tetamu.</p>
+<div class="fg"><label>Dari malam<input type="date" id="tDari" min="${today}"></label><label>Hingga malam<input type="date" id="tHingga" min="${today}"></label><label>Bilik<select id="tBilik">${bilikOpt}</select></label><label>Sebab (untuk staf)<input type="text" id="tSebab" placeholder="Cth: baiki aircond"></label></div>
+<button type="button" class="btn" data-tutup="1" style="margin-top:10px">Tutup tarikh ini</button>
+<div style="display:grid;gap:6px;margin-top:10px">${TE.tutup.map((t,i)=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:6px"><span><b>${fmt(t.dari)}${t.hingga!==t.dari?' hingga '+fmt(t.hingga):''}</b> · ${esc(t.bilik)}${t.sebab?' · '+esc(t.sebab):''}</span><button type="button" class="del" data-del="tutup.${i}">Buka semula</button></div>`).join('')||'<p class="meta" style="margin:0">Tiada tarikh ditutup.</p>'}</div></div>
+<div class="box"><h2>Tambahan</h2><p class="sub">Item pilihan tetamu, satu setiap tempahan, harga semalam.</p>${tam}<button type="button" class="add" data-tambah="tambahan">+ Tambah item</button></div>
+<div class="box"><h2>Aktiviti</h2><p class="sub">Tetamu tanda minat sahaja. Harga disahkan di WhatsApp.</p>${akt}<button type="button" class="add" data-tambah="aktiviti">+ Tambah aktiviti</button></div>
+<div class="box"><h2>Info umum</h2><div class="fg">${tx('checkin','Waktu check-in')}${tx('checkout','Waktu check-out')}${tx('sarapan','Waktu sarapan')}${tx('depKeselamatan','Deposit keselamatan (RM seunit)','number')}</div></div>
+<div class="box"><h2>Peraturan chalet</h2><p class="sub">Satu peraturan setiap baris. Polisi deposit, baki dan pembatalan ditambah secara automatik.</p><textarea id="peraturan" rows="9">${esc(TE.peraturan.join('\n'))}</textarea></div>
+<div class="savebar"><button class="btn" type="button" id="simpanT">Simpan tetapan</button>${ubah?'<span>Belum disimpan</span>':''}</div>
+</div>`;
+}
+function tanda(){if(!ubah){ubah=true;const b=document.querySelector('.savebar');if(b&&!b.querySelector('span'))b.insertAdjacentHTML('beforeend','<span>Belum disimpan</span>')}}
+document.addEventListener('input',e=>{const f=e.target.closest('[data-f]');if(f&&TE){let v=f.type==='checkbox'?f.checked:f.type==='number'?(f.value===''?0:Number(f.value)):f.value;setv(TE,f.dataset.f,v);tanda()}if(e.target.id==='peraturan'&&TE){TE.peraturan=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);tanda()}});
+document.addEventListener('change',e=>{const h=e.target.closest('[data-hujung]');if(h&&TE){const d=+h.dataset.hujung;TE.hujung=h.checked?[...new Set([...TE.hujung,d])]:TE.hujung.filter(x=>x!==d);tanda()}const f=e.target.closest('input[type=checkbox][data-f]');if(f&&/aktif$/.test(f.dataset.f))render()});
+document.addEventListener('click',async e=>{
+  if(!TE||TAB!=='tetapan')return;
+  const tb=e.target.closest('[data-tambah]');if(tb){const k=tb.dataset.tambah;TE[k].push(k==='bilik'?{nama:'',harga:0,hargaHujung:0,pax:'',paxMaks:2,katil:'',sarapan:2,sofa:false,beranda:false,gambar:[],aktif:true}:k==='tambahan'?{nama:'',harga:0,ikon:'lain',aktif:true}:{nama:'',info:''});tanda();render();const all=document.querySelectorAll(k==='bilik'?'details.it':'.it');const last=[...all].filter(x=>x.closest('.box')===tb.closest('.box')).pop();if(last){if(last.tagName==='DETAILS')last.open=true;last.scrollIntoView({block:'center'});const i=last.querySelector('input');if(i)i.focus()}return}
+  const dl=e.target.closest('[data-del]');if(dl){const [k,i]=dl.dataset.del.split('.');const it=TE[k][+i];
+    if(k==='bilik'){const ada=DATA.some(x=>x.status!=='Batal'&&x.cout>=today&&String(x.bilik).split(',').map(s=>s.trim()).includes(it.nama));if(!(await sahkan(ada?`Bilik ${it.nama} ada tempahan akan datang. Lebih baik nyahtanda "Tunjuk di laman". Padam juga?`:`Padam bilik ${it.nama||'baru'}?`)))return}
+    TE[k].splice(+i,1);tanda();render();return}
+  if(e.target.closest('[data-cuti]')){const v=$('cutiBaru').value;if(!v)return toast('Pilih tarikh dulu');if(!TE.cuti.includes(v))TE.cuti=[...TE.cuti,v].sort();tanda();render();return}
+  if(e.target.closest('[data-tutup]')){const a=$('tDari').value,b=$('tHingga').value||a;if(!a)return toast('Pilih tarikh mula');if(b<a)return toast('Tarikh hingga mesti selepas tarikh dari');const bil=$('tBilik').value;
+    const kena=DATA.filter(x=>PENUHS.includes(x.status)&&x.cin<=b&&a<x.cout&&(bil==='Semua'||String(x.bilik).split(',').map(s=>s.trim()).includes(bil)));
+    if(kena.length&&!(await sahkan(`Ada ${kena.length} tempahan disahkan pada tarikh itu (${kena.map(x=>x.nama).join(', ')}). Ia tidak akan dibatalkan. Tutup juga?`)))return;
+    TE.tutup.push({dari:a,hingga:b,bilik:bil,sebab:$('tSebab').value.trim()});TE.tutup.sort((x,y)=>x.dari<y.dari?-1:1);tanda();render();return}
+  if(e.target.closest('#simpanT')){
+    const lama=TS.bilik.map(b=>b.nama),baru=TE.bilik.map(b=>b.nama);
+    const hilang=lama.filter(n=>!baru.includes(n)&&DATA.some(x=>x.status!=='Batal'&&x.cout>=today&&String(x.bilik).split(',').map(s=>s.trim()).includes(n)));
+    if(hilang.length&&!(await sahkan(`Bilik ${hilang.join(', ')} ada tempahan akan datang tetapi nama/bilik itu sudah tiada. Kekosongan tarikh tersebut mungkin tidak tepat. Simpan juga?`)))return;
+    const b=$('simpanT');b.disabled=true;b.textContent='Menyimpan...';
+    try{const r=await api({op:'simpanTetapan',t:TE});if(!r.ok)throw new Error(r.err);TS=r.t;TSA=JSON.stringify(r.t);TE=null;ubah=false;render();toast('Tetapan disimpan. Laman tempahan dikemas kini.')}
+    catch(err){toast('Gagal: '+err.message);b.disabled=false;b.textContent='Simpan tetapan'}
+  }
+});
+const PENUHS=['Deposit diterima','Selesai bayar'];
+addEventListener('beforeunload',e=>{if(ubah){e.preventDefault();e.returnValue=''}});
 document.addEventListener('change',e=>{if(e.target.matches('select[data-row]'))tukar(e.target)});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;render();return}

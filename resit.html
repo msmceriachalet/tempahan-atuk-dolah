@@ -63,8 +63,8 @@ async function muat(){
 <h2>${j[0]}</h2><div class="meta">No. tempahan <b>${esc(d.id)}</b> · ditempah ${esc(d.tarikh)}</div>
 <table>
 <tr><td>Nama</td><td>${esc(d.nama)}</td></tr>
-<tr><td>Check-in</td><td>${esc(d.cin)}, 2pm</td></tr>
-<tr><td>Check-out</td><td>${esc(d.cout)}, 12pm</td></tr>
+<tr><td>Check-in</td><td>${esc(d.cin)}, ${esc(d.checkin||"2pm")}</td></tr>
+<tr><td>Check-out</td><td>${esc(d.cout)}, ${esc(d.checkout||"12pm")}</td></tr>
 <tr><td>Tetamu</td><td>${d.dewasa} dewasa${d.kanak?`, ${d.kanak} kanak-kanak`:''}</td></tr>
 <tr><td>Bilik</td><td>${esc(d.bilik)}</td></tr>
 ${d.tambahan?`<tr><td>Tambahan</td><td>${esc(d.tambahan)}</td></tr>`:''}

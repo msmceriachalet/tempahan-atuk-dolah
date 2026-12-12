@@ -38,7 +38,7 @@ header p{margin:6px 0 0;opacity:.92}
 <div class="in">
 <img class="logo" src="img/logo.jpg" alt="Logo Chalet Atuk Dolah">
 <div><h1>Chalet Atuk Dolah</h1><p>Tenang · Alam · Damai. Kolam air terjun semula jadi, sungai jernih penuh ikan, dan sarapan untuk setiap bilik.</p></div>
-<div class="chips"><span>Check-in 2pm</span><span>Check-out 12pm</span><span>Sarapan 8.00 hingga 8.30 pagi</span><span>Deposit 50%</span></div>
+<div class="chips"><span id="chipIn">Check-in 2pm</span><span id="chipOut">Check-out 12pm</span><span id="chipSar">Sarapan 8.00 hingga 8.30 pagi</span><span>Deposit 50%</span></div>
 </div>
 </header>
 
@@ -52,8 +52,11 @@ section{background:var(--card);border:1px solid var(--line);border-radius:18px;p
 .gal figcaption span{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .fac{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .fac span{background:var(--soft);border-radius:99px;padding:5px 12px;font-size:14px}
+.umum{background:#fff4dc;color:#4a3410;border:1px solid #e8c47a;border-radius:14px;padding:12px 16px;font-weight:600}
+.hj{display:block;font-size:12px;font-weight:600;color:var(--mute)}
 </style>
 <main>
+<div class="umum" id="umum" role="status" hidden></div>
 <section>
 <h2>Apa yang ada di sini</h2>
 <p class="sub">Kawasan private, hanya untuk tetamu yang menginap. Leret ke tepi untuk lihat semua.</p>
@@ -83,7 +86,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 </style>
 <section id="s-tarikh">
 <h2>Tarikh dan tetamu</h2>
-<p class="sub">Masuk 2pm, keluar 12pm. Tekan tarikh check-in, kemudian tarikh check-out.</p>
+<p class="sub" id="subTarikh">Masuk 2pm, keluar 12pm. Tekan tarikh check-in, kemudian tarikh check-out.</p>
 <style>
 .cal{margin-bottom:16px}
 .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -178,7 +181,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 </style>
 <section id="s-bilik">
 <h2>Pilih bilik</h2>
-<p class="sub">Setiap bilik ada satu unit sahaja. Harga semalam, termasuk sarapan.</p>
+<p class="sub" id="subBilik">Setiap bilik ada satu unit sahaja. Harga semalam, termasuk sarapan.</p>
 <style>
 .capbar{position:sticky;top:0;z-index:3;background:var(--card);padding:10px 0 12px;margin-bottom:4px}
 .capbar div:first-child{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:6px;gap:8px;flex-wrap:wrap}
@@ -223,7 +226,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 </style>
 <section id="s-peraturan">
 <h2>Peraturan penting</h2>
-<ul class="rules">
+<ul class="rules" id="rules">
 <li>Kawasan ini private, hanya untuk tetamu yang menginap.</li>
 <li>Penyewa bebas guna sungai, kolam, dataran dan kawasan sekitar.</li>
 <li>Sarapan 8.00 hingga 8.30 pagi, disediakan berbungkus di beranda rumah.</li>
@@ -284,37 +287,75 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 {
 const WA='60174357289';
 const REKOD='https://script.google.com/macros/s/AKfycbzDmK4JZbQNlkmj6RmjeU3qqttM1enHYiu6bUQjdnzxZsjkUgP4Ey8OL6HUcdjUENq7/exec';let lastSent='';
-const GAL=[['jungle-trekking','Air terjun','Jungle trekking 30 minit'],['kolam-2','Kolam renang','Percuma, air terjun semula jadi'],['air-terjun','Laluan ke sungai','Terus dari kawasan chalet'],['ikan','Sungai jernih penuh ikan','Beri ikan makan dan snorkel'],['sungai','Air sungai jernih','Dilarang memancing'],['kolam-gelongsor','Kolam dan gelongsor','Sesuai untuk keluarga'],['dewan','Dewan tertutup','RM80 semalam'],['dapur-luar','Dapur luar','RM80 semalam'],['bbq-pit','BBQ pit','RM20 semalam'],['tempat-duduk-luar','Tempat duduk luar','Percuma'],['taman-permainan','Dataran dan taman permainan','Percuma'],['surau','Surau','Percuma'],['burung','Bird Sanctuary','Jumpa burung jinak'],['ternakan-tilapia','Ternakan Tilapia','Tilapia merah dan hitam, boleh beli']];
+const GAL=[['jungle-trekking','Air terjun','Jungle trekking 30 minit'],['kolam-2','Kolam renang','Percuma, air terjun semula jadi'],['air-terjun','Laluan ke sungai','Terus dari kawasan chalet'],['ikan','Sungai jernih penuh ikan','Beri ikan makan dan snorkel'],['sungai','Air sungai jernih','Dilarang memancing'],['kolam-gelongsor','Kolam dan gelongsor','Sesuai untuk keluarga'],['dewan','Dewan tertutup','Boleh ditambah semasa tempahan'],['dapur-luar','Dapur luar','Boleh ditambah semasa tempahan'],['bbq-pit','BBQ pit','Boleh ditambah semasa tempahan'],['tempat-duduk-luar','Tempat duduk luar','Percuma'],['taman-permainan','Dataran dan taman permainan','Percuma'],['surau','Surau','Percuma'],['burung','Bird Sanctuary','Jumpa burung jinak'],['ternakan-tilapia','Ternakan Tilapia','Tilapia merah dan hitam, boleh beli']];
 // [nama, harga, pax label, pax maks, katil, sarapan, sofa, beranda]
-const ROOMS=[['Humayra',290,'4 pax',4,'1 katil king, 1 katil dua tingkat',4,0,1,['humayra']],['Tihani',290,'4 pax',4,'1 katil king, 2 katil single',4,0,1,['tihani']],['Zhafran',350,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,0,0,['zhafran']],['Umar',370,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,1,1,['umar']],['Izz',490,'6 hingga 7 pax',7,'6 katil single (ada loteng)',6,0,1,['izz','izz-2']],['Arissa',520,'6 hingga 8 pax',8,'2 katil king, 2 katil single',6,0,1,['arissa']],['Rayyan',750,'10 hingga 12 pax',12,'4 katil queen, 2 katil single (2 bilik, ada loteng)',10,1,1,['rayyan']]];
-const ADDS=[['Dapur luar dan peralatan',80,''],['BBQ pit (tong drum)',20,''],['Dewan tertutup',80,'']];
-const ACTS=[['Jungle trekking ke air terjun','RM50 hingga RM80 sekumpulan, 30 minit berjalan'],['Kayaking Tanjung Tualang','Melalui agen, kami akan hubungkan'],['Beli ikan tilapia segar','Tilapia merah atau hitam dari ternakan chalet']];
-const q={r:ROOMS.map(()=>0),a:ADDS.map(()=>0)};
+let ROOMS=[['Humayra',290,'4 pax',4,'1 katil king, 1 katil dua tingkat',4,0,1,['humayra']],['Tihani',290,'4 pax',4,'1 katil king, 2 katil single',4,0,1,['tihani']],['Zhafran',350,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,0,0,['zhafran']],['Umar',370,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,1,1,['umar']],['Izz',490,'6 hingga 7 pax',7,'6 katil single (ada loteng)',6,0,1,['izz','izz-2']],['Arissa',520,'6 hingga 8 pax',8,'2 katil king, 2 katil single',6,0,1,['arissa']],['Rayyan',750,'10 hingga 12 pax',12,'4 katil queen, 2 katil single (2 bilik, ada loteng)',10,1,1,['rayyan']]];
+let ADDS=[['Dapur luar dan peralatan',80,'dapur'],['BBQ pit (tong drum)',20,'bbq'],['Dewan tertutup',80,'dewan']];
+let ACTS=[['Jungle trekking ke air terjun','RM50 hingga RM80 sekumpulan, 30 minit berjalan'],['Kayaking Tanjung Tualang','Melalui agen, kami akan hubungkan'],['Beli ikan tilapia segar','Tilapia merah atau hitam dari ternakan chalet']];
+let q={r:ROOMS.map(()=>0),a:ADDS.map(()=>0)};
+let HUJUNG=[5,6],CUTI=[],CIN_T='2pm',COUT_T='12pm';
+const KAD=['Deposit 50% diperlukan sebagai pengesahan tempahan.','Baki dijelaskan semasa check-in.'];
+let PERATURAN=[...document.querySelectorAll('#rules li')].map(l=>l.textContent).filter(t=>!/^Deposit|^Baki|^Batal/.test(t));
 const IC={
  pax:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
  katil:'<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 17h20"/>',
  sarapan:'<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>',
  dapur:'<path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/>',
  bbq:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+ lain:'<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z"/>',
  dewan:'<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>'
 };
 const ico=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const ADDIC=['dapur','bbq','dewan'];
 const $=id=>document.getElementById(id);
 const rm=n=>'RM'+n.toLocaleString('en-MY');
 const step=(k,i,name)=>`<div class="step"><button type="button" data-k="${k}" data-i="${i}" data-d="-1" aria-label="Kurang ${name}">−</button><output id="${k}o${i}">0</output><button type="button" data-k="${k}" data-i="${i}" data-d="1" aria-label="Tambah ${name}">+</button></div>`;
 $('gal').innerHTML=GAL.map(g=>`<figure><img src="img/${g[0]}.jpg" alt="${g[1]}" loading="lazy"><figcaption>${g[1]}<span>${g[2]}</span></figcaption></figure>`).join('');
-$('rooms').innerHTML=ROOMS.map((r,i)=>`<div class="rcard" id="r${i}"><div class="phw"><div class="ph" data-ph="${i}">${r[8].map((p,k)=>`<img src="img/bilik-${p}.jpg" alt="Bilik ${r[0]}${k?' gambar '+(k+1):''}" loading="lazy" width="800" height="600">`).join('')}</div>${r[8].length>1?`<span class="phc" id="phc${i}">1/${r[8].length}</span>`:''}</div><div class="rb"><div class="rt"><h3>${r[0]}</h3><div class="price">${rm(r[1])}<small>/malam</small></div></div><ul class="facts"><li>${ico('pax')}${r[2]}</li><li>${ico('katil')}${r[4]}</li><li>${ico('sarapan')}Sarapan ${r[5]} orang</li></ul><p class="amen">Aircond dan kipas · Bilik air · TV Njoi${r[6]?' · Sofa':''} · Kettle · Seterika${r[7]?' · Beranda luar':''}</p><button type="button" class="pick" data-room="${i}" aria-pressed="false">Pilih bilik ni</button></div></div>`).join('');
+function lukisPilihan(){
+$('rooms').innerHTML=ROOMS.map((r,i)=>`<div class="rcard" id="r${i}"><div class="phw"><div class="ph" data-ph="${i}">${(r[8].length?r[8]:['__logo']).map((p,k)=>`<img src="${p==='__logo'?'img/logo.jpg':'img/bilik-'+p+'.jpg'}" alt="Bilik ${esc(r[0])}${k?' gambar '+(k+1):''}" loading="lazy" width="800" height="600">`).join('')}</div>${r[8].length>1?`<span class="phc" id="phc${i}">1/${r[8].length}</span>`:''}</div><div class="rb"><div class="rt"><h3>${esc(r[0])}</h3><div class="price">${rm(r[1])}<small>/malam</small>${r[9]&&r[9]!==r[1]?`<span class="hj">${namaHujung()}: ${rm(r[9])}</span>`:''}</div></div><ul class="facts"><li>${ico('pax')}${esc(r[2])}</li><li>${ico('katil')}${esc(r[4])}</li><li>${ico('sarapan')}Sarapan ${r[5]} orang</li></ul><p class="amen">Aircond dan kipas · Bilik air · TV Njoi${r[6]?' · Sofa':''} · Kettle · Seterika${r[7]?' · Beranda luar':''}</p><button type="button" class="pick" data-room="${i}" aria-pressed="false">Pilih bilik ni</button></div></div>`).join('');
 document.querySelectorAll('[data-ph]').forEach(el=>el.addEventListener('scroll',()=>{const c=$('phc'+el.dataset.ph);if(c)c.textContent=`${Math.round(el.scrollLeft/el.clientWidth)+1}/${el.children.length}`},{passive:true}));
-$('adds').innerHTML=ADDS.map((a,i)=>`<div class="room" id="a${i}"><div class="top"><div class="addt">${ico(ADDIC[i])}<div><h3 style="font-size:16px">${a[0]}</h3><div class="meta">${rm(a[1])} semalam</div></div></div><button type="button" class="addb" data-add="${i}" aria-pressed="false">Tambah</button></div></div>`).join('');
-$('acts').innerHTML=ACTS.map((a,i)=>`<label class="chk"><input type="checkbox" id="act${i}"><div>${a[0]}<span>${a[1]}</span></div></label>`).join('');
+$('adds').innerHTML=ADDS.map((a,i)=>`<div class="room" id="a${i}"><div class="top"><div class="addt">${ico(IC[a[2]]?a[2]:'lain')}<div><h3 style="font-size:16px">${esc(a[0])}</h3><div class="meta">${rm(a[1])} semalam</div></div></div><button type="button" class="addb" data-add="${i}" aria-pressed="false">Tambah</button></div></div>`).join('');
+$('acts').innerHTML=ACTS.map((a,i)=>`<label class="chk"><input type="checkbox" id="act${i}"><div>${esc(a[0])}<span>${esc(a[1])}</span></div></label>`).join('');
+ACTS.forEach((a,i)=>$('act'+i).addEventListener('change',simpanDraf));
+$('rules').innerHTML=[...PERATURAN,...KAD,`Deposit keselamatan ${rm(DEP_KESELAMATAN)} seunit bilik, dibayar tunai semasa check-in dan dipulangkan semasa check-out selepas semakan bilik.`,'Batal 14 hari atau lebih sebelum check-in: boleh tangguh sekali dalam tempoh 6 bulan, atau deposit dipulangkan. Kurang 14 hari: deposit tidak dikembalikan. Pindaan tarikh sekurang-kurangnya 14 hari sebelum check-in.'].map(t=>`<li>${esc(t)}</li>`).join('');
+}
+const HARIP=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+function namaHujung(){const h=HUJUNG.slice().sort().map(d=>HARIP[d]);return (h.length?'Malam '+h.join(', '):'')+(h.length?' dan cuti':'Cuti')}
+const isHujung=ds=>HUJUNG.includes(new Date(ds+'T00:00').getDay())||CUTI.includes(ds);
+function senaraiMalam(){const a=$('cin').value,n=nights(),o=[];if(!n)return o;const d=new Date(a+'T00:00');for(let k=0;k<n;k++){o.push(ymd(d));d.setDate(d.getDate()+1)}return o}
+const hargaMalam=(i,ds)=>isHujung(ds)&&ROOMS[i][9]?ROOMS[i][9]:ROOMS[i][1];
+const hargaBilik=i=>senaraiMalam().reduce((s2,ds)=>s2+hargaMalam(i,ds),0);
+function guna(t){
+  if(!t||!Array.isArray(t.bilik)||!t.bilik.length)return false;
+  const pilihR=ROOMS.filter((r,i)=>q.r[i]).map(r=>r[0]),pilihA=ADDS.filter((a,i)=>q.a[i]).map(a=>a[0]),pilihAct=ACTS.filter((a,i)=>$('act'+i)&&$('act'+i).checked).map(a=>a[0]);
+  ROOMS=t.bilik.filter(b=>b.aktif!==false).map(b=>[b.nama,+b.harga||0,b.pax||'',+b.paxMaks||0,b.katil||'',+b.sarapan||0,b.sofa?1:0,b.beranda?1:0,b.gambar||[],+b.hargaHujung||0]);
+  ADDS=(t.tambahan||[]).filter(a=>a.aktif!==false).map(a=>[a.nama,+a.harga||0,a.ikon||'lain']);
+  ACTS=(t.aktiviti||[]).map(a=>[a.nama,a.info||'']);
+  HUJUNG=Array.isArray(t.hujung)?t.hujung:[5,6];CUTI=t.cuti||[];
+  DEP_KESELAMATAN=Number(t.depKeselamatan)||0;CIN_T=t.checkin||'2pm';COUT_T=t.checkout||'12pm';
+  if(Array.isArray(t.peraturan)&&t.peraturan.length)PERATURAN=t.peraturan;
+  $('chipIn').textContent='Check-in '+CIN_T;$('chipOut').textContent='Check-out '+COUT_T;
+  $('chipSar').hidden=!t.sarapan;$('chipSar').textContent='Sarapan '+(t.sarapan||'');
+  $('subTarikh').textContent=`Masuk ${CIN_T}, keluar ${COUT_T}. Tekan tarikh check-in, kemudian tarikh check-out.`;
+  $('subBilik').textContent='Setiap bilik ada satu unit sahaja. Harga semalam, termasuk sarapan.'+(ROOMS.some(r=>r[9]&&r[9]!==r[1])?` Harga lain untuk ${namaHujung().toLowerCase()}.`:'');
+  $('umum').hidden=!t.pengumuman;$('umum').textContent=t.pengumuman||'';
+  q={r:ROOMS.map(r=>pilihR.includes(r[0])?1:0),a:ADDS.map(a=>pilihA.includes(a[0])?1:0)};
+  lukisPilihan();
+  ACTS.forEach((a,i)=>{if(pilihAct.includes(a[0]))$('act'+i).checked=true});
+  tandaPilihan();
+  return true;
+}
+function tandaPilihan(){
+  q.r.forEach((c,i)=>{$('r'+i).classList.toggle('on',!!c);const b=document.querySelector(`button[data-room="${i}"]`);b.setAttribute('aria-pressed',!!c);b.textContent=c?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni'});
+  q.a.forEach((c,i)=>{$('a'+i).classList.toggle('on',!!c);const b=document.querySelector(`button[data-add="${i}"]`);b.setAttribute('aria-pressed',!!c);b.textContent=c?'✓ Dipilih':'Tambah'});
+}
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=ymd(new Date());$('cin').min=today;$('cout').min=today;
 const fmt=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 const HARI=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'],BLN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 const cantik=s=>{const d=new Date(s+'T00:00');return `${HARI[d.getDay()]} ${d.getDate()} ${BLN[d.getMonth()]}`};
 const BAKI_HARI=null; // null = baki dibayar semasa check-in
-const DEP_KESELAMATAN=50; // RM seunit, tunai semasa check-in
+let DEP_KESELAMATAN=50; // RM seunit, tunai semasa check-in (ikut tetapan)
 const tarikhBaki=ci=>{if(!ci||BAKI_HARI==null)return null;const d=new Date(ci+'T00:00');d.setDate(d.getDate()-BAKI_HARI);const s2=ymd(d);return s2>today?s2:null};
 const buatRef=()=>{const d=new Date(),c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<3;i++)r+=c[Math.floor(Math.random()*c.length)];return `AD-${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${r}`};
 let REF='',kunciRef='';
@@ -341,7 +382,7 @@ async function lukisKal(){
     const cin=$('cin').value,cout=$('cout').value;
     let h=['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(off);
     for(let d=1;d<=dim;d++){
-      const ds=`${ym}-${pad(d)}`,past=ds<today,isi=hari?(hari[ds]||[]).length:0,kos=ROOMS.length-isi;
+      const ds=`${ym}-${pad(d)}`,past=ds<today,isi=hari?(hari[ds]||[]).filter(n=>ROOMS.some(r=>r[0]===n)).length:0,kos=ROOMS.length-isi;
       const cls=[kos===0?'full':kos<=2?'few':'',ds===cin||ds===cout?'sel':'',cin&&cout&&ds>cin&&ds<cout?'mid':''].join(' ');
       const lbl=hari===null?'':kos===0?'Penuh':`${kos}`;const al=hari===null?'':kos===0?'penuh':`${kos} bilik kosong`;
       h+=`<button type="button" class="${cls}" data-day="${ds}" ${past?'disabled':''} aria-label="${d} ${BULAN[cM]}${al?', '+al:''}"><b>${d}</b><span>${past?'':lbl}</span></button>`;
@@ -393,8 +434,7 @@ function pulihDraf(){
 }
 function calc(){
   const n=nights();
-  const per=q.r.reduce((s,c,i)=>s+c*ROOMS[i][1],0)+q.a.reduce((s,c,i)=>s+c*ADDS[i][1],0);
-  const total=per*n,dep=Math.ceil(total/2);
+  const total=q.r.reduce((s,c,i)=>s+(c?hargaBilik(i):0),0)+q.a.reduce((s,c,i)=>s+c*ADDS[i][1],0)*n,dep=Math.ceil(total/2);
   semakKosong(n);
   const ci=$('cin').value,co=$('cout').value;
   $('nights').textContent=n?`${cantik(ci)} → ${cantik(co)} · ${n} malam`:ci&&co?'Tarikh check-out mesti selepas check-in':ci?`Check-in ${cantik(ci)}. Sekarang tekan tarikh check-out.`:'Pilih tarikh check-in pada kalendar';
@@ -415,7 +455,6 @@ document.addEventListener('click',e=>{const ad=e.target.closest('button[data-add
 ['nama','tel','emel','alamat','nota'].forEach(id=>$(id).addEventListener('input',()=>{$(id).classList.remove('err');if(id==='tel')$('telHint').hidden=true;calc()}));
 $('tel').addEventListener('blur',()=>{const v=$('tel').value.trim();$('telHint').hidden=!v||telOK(v)});
 $('setuju').addEventListener('change',calc);
-ACTS.forEach((a,i)=>$('act'+i).addEventListener('change',simpanDraf));
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-inc]');if(!b)return;const f=$(b.dataset.inc),mn=+f.min||0,mx=+f.max||99;f.value=Math.max(mn,Math.min(mx,(parseInt(f.value)||0)+ +b.dataset.d));f.dispatchEvent(new Event('input',{bubbles:true}))});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){Object.keys(CACHE).forEach(k=>delete CACHE[k]);kunci='';lukisKal();calc()}});
 $('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b&&!b.disabled)pilihHari(b.dataset.day)});
@@ -429,12 +468,12 @@ $('send').addEventListener('click',e=>{
   const v=id=>$(id).value.trim();
   const sig=JSON.stringify([v('nama'),v('tel'),$('cin').value,$('cout').value,q.r,q.a]);
   if(!REF||sig!==kunciRef){REF=buatRef();kunciRef=sig}
-  const rooms=q.r.map((c,i)=>c?`• ${ROOMS[i][0]} (${ROOMS[i][2]}) = ${rm(ROOMS[i][1]*n)}`:'').filter(Boolean);
+  const rooms=q.r.map((c,i)=>c?`• ${ROOMS[i][0]} (${ROOMS[i][2]}) = ${rm(hargaBilik(i))}`:'').filter(Boolean);
   const adds=q.a.map((c,i)=>c?`• ${ADDS[i][0]} = ${rm(ADDS[i][1]*n)}`:'').filter(Boolean);
   const acts=ACTS.filter((a,i)=>$('act'+i).checked).map(a=>`• ${a[0]}`);
   const tb=tarikhBaki($('cin').value),baki=total-dep;
   const t=['*TEMPAHAN CHALET ATUK DOLAH*',`No. rujukan: ${REF||'-'}`,'',`Nama: ${v('nama')}`,`Telefon: ${v('tel')}`,...(v('emel')?[`Emel: ${v('emel')}`]:[]),...(v('alamat')?[`Alamat: ${v('alamat')}`]:[]),'',
-    `Check-in: ${fmt($('cin').value)} (2pm)`,`Check-out: ${fmt($('cout').value)} (12pm)`,`Malam: ${n}`,`Dewasa: ${num('dewasa')} | Kanak-kanak: ${num('kanak')} | Kenderaan: ${num('kereta')}`,'',
+    `Check-in: ${fmt($('cin').value)} (${CIN_T})`,`Check-out: ${fmt($('cout').value)} (${COUT_T})`,`Malam: ${n}`,`Dewasa: ${num('dewasa')} | Kanak-kanak: ${num('kanak')} | Kenderaan: ${num('kereta')}`,'',
     '*Bilik*',...rooms,...(adds.length?['','*Tambahan*',...adds]:[]),'',`*Jumlah: ${rm(total)}*`,`*Deposit 50%: ${rm(dep)}*`,`Baki ${rm(baki)}: ${tb?'sebelum '+fmt(tb):'semasa check-in'}`,`Deposit keselamatan: ${rm(DEP_KESELAMATAN*q.r.filter(Boolean).length)} tunai semasa check-in (dipulangkan semasa check-out)`,
     ...(acts.length?['','*Berminat aktiviti (harga belum termasuk)*',...acts]:[]),...(v('nota')?['',`Catatan: ${v('nota')}`]:[]),'','Saya setuju dengan peraturan chalet. Saya akan bayar deposit melalui QR DuitNow dan hantar resit di sini.'];
   const txt=t.join('\n');
@@ -444,7 +483,11 @@ $('send').addEventListener('click',e=>{
 });
 $('refCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(REF);$('refCopy').textContent='✓ Disalin'}catch(e){$('refCopy').textContent=REF}});
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('msgbox').value);b.textContent='✓ Mesej disalin'}catch(e){$('msgbox').select();b.textContent='Tekan lama pada kotak di bawah untuk salin'}});
+lukisPilihan();
+let TSIMPAN=null;try{TSIMPAN=JSON.parse(localStorage.getItem('tetapanAD')||'null')}catch(e){}
+if(TSIMPAN)guna(TSIMPAN);
 pulihDraf();calc();lukisKal();
+if(REKOD.startsWith('https://'))fetch(`${REKOD}?a=tetapan`).then(x=>x.json()).then(r=>{if(!r.ok)return;const js=JSON.stringify(r.t);if(js===JSON.stringify(TSIMPAN))return;try{localStorage.setItem('tetapanAD',js)}catch(e){}if(guna(r.t)){Object.keys(CACHE).forEach(k=>delete CACHE[k]);kunci='';calc();lukisKal()}}).catch(()=>{});
 }
 </script>
 </body>
