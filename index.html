@@ -93,6 +93,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .rb{padding:14px}
 .pick{width:100%;margin-top:12px;min-height:46px;border-radius:12px;border:2px solid var(--forest);background:transparent;color:var(--ink);font-weight:800;cursor:pointer}
 .rcard.on .pick{background:var(--forest);color:#fff}
+.rcard.full{opacity:.55}
+.rcard.full .pick{border-color:var(--line);cursor:not-allowed}
+[hidden]{display:none!important}
 .rooms2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .room.on{border-color:var(--forest);background:var(--soft)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -147,6 +150,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 <label>Nama penuh<input id="nama" autocomplete="name" required></label>
 <label>Nombor telefon<input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="01x-xxx xxxx" required></label>
 <label>Emel<input id="emel" type="email" autocomplete="email"></label>
+<input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
 <label>Alamat<input id="alamat" autocomplete="street-address" placeholder="Bandar, negeri"></label>
 </div>
 <label style="margin-top:14px">Catatan <small>Waktu tiba, keperluan lain, dan lain-lain</small><textarea id="nota" rows="3"></textarea></label>
@@ -201,6 +205,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 <script>
 {
 const WA='60174357289';
+const REKOD='https://script.google.com/macros/s/AKfycbwm-dXWyFtmouDV5hsFq7acNp-CIehEnqTCq5tQEW0JhucMtKy4_dm9X87X-ljLu9zi/exec';let lastSent='';
 const GAL=[['jungle-trekking','Air terjun','Jungle trekking 30 minit'],['kolam-2','Kolam renang','Percuma, air terjun semula jadi'],['air-terjun','Laluan ke sungai','Terus dari kawasan chalet'],['ikan','Sungai jernih penuh ikan','Beri ikan makan dan snorkel'],['sungai','Air sungai jernih','Dilarang memancing'],['kolam-gelongsor','Kolam dan gelongsor','Sesuai untuk keluarga'],['dewan','Dewan tertutup','RM80 semalam'],['dapur-luar','Dapur luar','RM80 semalam'],['bbq-pit','BBQ pit','RM20 semalam'],['tempat-duduk-luar','Tempat duduk luar','Percuma'],['taman-permainan','Dataran dan taman permainan','Percuma'],['surau','Surau','Percuma'],['burung','Bird Sanctuary','Jumpa burung jinak'],['ternakan-tilapia','Ternakan Tilapia','Tilapia merah dan hitam, boleh beli']];
 // [nama, harga, pax label, pax maks, katil, sarapan, sofa, beranda]
 const ROOMS=[['Humayra',290,'4 pax',4,'1 katil king, 1 katil dua tingkat',4,0,1,['humayra']],['Tihani',290,'4 pax',4,'1 katil king, 2 katil single',4,0,1,['tihani']],['Zhafran',350,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,0,0,['zhafran']],['Umar',370,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,1,1,['umar']],['Izz',490,'6 hingga 7 pax',7,'6 katil single (ada loteng)',6,0,1,['izz','izz-2']],['Arissa',520,'6 hingga 8 pax',8,'2 katil king, 2 katil single',6,0,1,['arissa']],['Rayyan',750,'10 hingga 12 pax',12,'4 katil queen, 2 katil single (2 bilik, ada loteng)',10,1,1,['rayyan']]];
@@ -219,10 +224,25 @@ const today=ymd(new Date());$('cin').min=today;$('cout').min=today;
 const fmt=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 function nights(){const a=$('cin').value,b=$('cout').value;if(!a||!b)return 0;const n=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);return n>0?n:0}
 const num=id=>Math.max(0,parseInt($(id).value)||0);
+let PENUH=[],kunci='';
+async function semakKosong(n){
+  const k=n?$('cin').value+'_'+$('cout').value:'';
+  if(k===kunci)return;kunci=k;PENUH=[];paparPenuh();
+  if(!n||!REKOD.startsWith('https://'))return;
+  try{const r=await fetch(`${REKOD}?a=kosong&cin=${$('cin').value}&cout=${$('cout').value}`).then(x=>x.json());if(k!==kunci)return;PENUH=r.penuh||[];paparPenuh()}catch(e){}
+}
+function paparPenuh(){
+  ROOMS.forEach((r,i)=>{const full=PENUH.includes(r[0]),b=document.querySelector(`button[data-room="${i}"]`);
+    $('r'+i).classList.toggle('full',full);b.disabled=full;
+    if(full&&q.r[i]){q.r[i]=0;$('r'+i).classList.remove('on');b.setAttribute('aria-pressed',false)}
+    b.textContent=full?'Penuh pada tarikh ini':(q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni')});
+  calc();
+}
 function calc(){
   const n=nights();
   const per=q.r.reduce((s,c,i)=>s+c*ROOMS[i][1],0)+q.a.reduce((s,c,i)=>s+c*ADDS[i][1],0);
   const total=per*n,dep=Math.ceil(total/2);
+  semakKosong(n);
   $('nights').textContent=n?`${n} malam · ${fmt($('cin').value)} hingga ${fmt($('cout').value)}`:($('cin').value&&$('cout').value?'Tarikh check-out mesti selepas check-in':'Pilih tarikh untuk kira bilangan malam');
   $('tot').textContent=rm(total);$('dep').textContent=`Deposit 50%: ${rm(dep)}`;$('dep2').textContent=rm(dep);
   const cap=q.r.reduce((s,c,i)=>s+c*ROOMS[i][3],0),pax=num('dewasa')+num('kanak');
@@ -247,7 +267,8 @@ $('send').addEventListener('click',e=>{
     `Check-in: ${fmt($('cin').value)} (2pm)`,`Check-out: ${fmt($('cout').value)} (12pm)`,`Malam: ${n}`,`Dewasa: ${num('dewasa')} | Kanak-kanak: ${num('kanak')} | Kenderaan: ${num('kereta')}`,'',
     '*Bilik*',...rooms,...(adds.length?['','*Tambahan*',...adds]:[]),'',`*Jumlah: ${rm(total)}*`,`*Deposit 50%: ${rm(dep)}*`,
     ...(acts.length?['','*Berminat aktiviti (harga belum termasuk)*',...acts]:[]),...(v('nota')?['',`Catatan: ${v('nota')}`]:[]),'','Saya setuju dengan peraturan chalet. Saya akan bayar deposit melalui QR DuitNow dan hantar resit di sini.'];
-  const txt=t.join('\n');$('msgbox').value=txt;$('send').href=`https://wa.me/${WA}?text=`+encodeURIComponent(txt);
+  const txt=t.join('\n');
+  if(txt!==lastSent&&REKOD.startsWith('https://')){lastSent=txt;const body=JSON.stringify({nama:v('nama'),tel:v('tel'),emel:v('emel'),alamat:v('alamat'),cin:$('cin').value,cout:$('cout').value,malam:n,dewasa:num('dewasa'),kanak:num('kanak'),kereta:num('kereta'),bilik:q.r.map((c,i)=>c?ROOMS[i][0]:'').filter(Boolean).join(', '),tambahan:q.a.map((c,i)=>c?`${ADDS[i][0]} x${c}`:'').filter(Boolean).join(', '),aktiviti:ACTS.filter((a,i)=>$('act'+i).checked).map(a=>a[0]).join(', '),jumlah:total,nota:v('nota'),hp:$('hp').value});try{navigator.sendBeacon(REKOD,new Blob([body],{type:'text/plain'}))}catch(err){}}$('msgbox').value=txt;$('send').href=`https://wa.me/${WA}?text=`+encodeURIComponent(txt);
   $('done').hidden=false;setTimeout(()=>$('done').scrollIntoView({behavior:'smooth'}),300);
 });
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('msgbox').value);b.textContent='✓ Mesej disalin'}catch(e){$('msgbox').select();b.textContent='Tekan lama pada kotak di bawah untuk salin'}});
