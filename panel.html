@@ -75,6 +75,7 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 <div class="tabs" id="tabs"></div>
 <input id="cari" type="search" placeholder="Cari nama, telefon, ID atau bilik">
 <div id="list" style="display:grid;gap:12px"></div>
+<p class="meta" id="masaK" style="text-align:center;margin:0"></p>
 <button class="btn" type="button" id="muat" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Muat semula senarai</button>
 </div>
 </main>
@@ -101,11 +102,22 @@ async function masuk(pin){
   catch(e){PIN='';store.set('pinAD',null);$('lerr').hidden=false;$('lerr').textContent=e.message==='Failed to fetch'?'Tiada sambungan internet':e.message}
   finally{$('masuk').disabled=false;$('masuk').textContent='Masuk'}
 }
-async function muat(){
-  $('list').innerHTML='<p class="empty">Memuatkan tempahan...</p>';
-  try{const r=await api({op:'senarai'});if(!r.ok)throw new Error(r.err);DATA=r.list;render()}
-  catch(e){$('list').innerHTML=`<p class="empty">Gagal memuatkan: ${esc(e.message)}</p>`}
+let sibuk=false;
+async function muat(senyap){
+  if(sibuk)return;sibuk=true;
+  if(!senyap||!DATA.length)$('list').innerHTML='<p class="empty">Memuatkan tempahan...</p>';
+  try{const r=await api({op:'senarai'});if(!r.ok)throw new Error(r.err);
+    const baru=DATA.length&&r.list.filter(x=>x.status==='Baru'&&!DATA.some(d=>d.id===x.id)).length;
+    DATA=r.list;
+    const fokus=document.activeElement&&document.activeElement.matches('textarea,select');
+    if(!senyap||!fokus)render();
+    const d=new Date();$('masaK').textContent=`Dikemas kini ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · auto setiap minit`;
+    if(baru)toast(`${baru} tempahan baru masuk`);
+  }catch(e){if(!senyap)$('list').innerHTML=`<p class="empty">Gagal memuatkan: ${esc(e.message)}</p>`}
+  finally{sibuk=false}
 }
+setInterval(()=>{if(PIN&&document.visibilityState==='visible')muat(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(PIN&&document.visibilityState==='visible')muat(true)});
 const TABS=[['kalendar','Kalendar',x=>false],['tindakan','Perlu tindakan',x=>x.status==='Baru'],['datang','Akan datang',x=>(x.status==='Deposit diterima'||x.status==='Selesai bayar')&&x.cout>=today],['hariini','Hari ini',x=>x.status!=='Batal'&&x.cin<=today&&x.cout>=today],['semua','Semua',x=>true]];
 const BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
 const pad=n=>String(n).padStart(2,'0');
@@ -158,10 +170,11 @@ ${x.resit?`<div class="meta">Resit: ${esc(x.resit)}</div>`:''}
 }
 async function tukar(sel,paksa){
   const row=+sel.dataset.row,id=sel.dataset.id,status=sel.value,x=DATA.find(d=>d.row===row);
+  if(status==='Batal'&&!paksa&&!(await sahkan(`Batalkan tempahan ${x.nama} (${x.id})? Ia akan dibuang dari Google Calendar.`))){sel.value=x.status;return}
   sel.disabled=true;
   try{
     const r=await api({op:'status',row,id,status,paksa:!!paksa});
-    if(!r.ok&&r.bertindih){if(await sahkan(r.err+' Teruskan juga?'))return tukar(sel,true);sel.value=x.status;return}
+    if(!r.ok&&r.bertindih){sel.disabled=false;if(await sahkan(r.err+' Teruskan juga?'))return tukar(sel,true);sel.value=x.status;return}
     if(!r.ok)throw new Error(r.err);
     x.status=status;toast(['Status: '+status].concat(r.hasil||[]).join(' · '));await muat();
   }catch(e){sel.value=x.status;toast('Gagal: '+e.message)}finally{sel.disabled=false}

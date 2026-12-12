@@ -34,7 +34,7 @@ header p{margin:6px 0 0;opacity:.92}
 @media(max-width:520px){header .logo{width:84px}}
 </style>
 <header>
-<img src="img/kolam.jpg" alt="Kolam renang air terjun semula jadi di Chalet Atuk Dolah">
+<img src="img/kolam.jpg" fetchpriority="high" alt="Kolam renang air terjun semula jadi di Chalet Atuk Dolah">
 <div class="in">
 <img class="logo" src="img/logo.jpg" alt="Logo Chalet Atuk Dolah">
 <div><h1>Chalet Atuk Dolah</h1><p>Tenang · Alam · Damai. Kolam air terjun semula jadi, sungai jernih penuh ikan, dan sarapan untuk setiap bilik.</p></div>
@@ -62,6 +62,17 @@ section{background:var(--card);border:1px solid var(--line);border-radius:18px;p
 </section>
 
 <style>
+.map img{width:100%;border-radius:12px;border:1px solid var(--line)}
+.go{display:inline-flex;align-items:center;min-height:46px;margin-top:12px;padding:10px 18px;border-radius:12px;background:var(--forest);color:#fff;font-weight:800;text-decoration:none}
+</style>
+<section class="map">
+<h2>Lokasi dan pelan chalet</h2>
+<p class="sub">Arissa, Izz, Tihani dan Humayra sebaris dekat laluan sungai 1. Rayyan, Zhafran dan Umar berhampiran ofis, dataran dan dapur.</p>
+<img src="img/pelan.jpg" alt="Pelan susun atur Chalet Atuk Dolah: bilik, ofis, surau, kolam, dapur, tempat letak kereta dan laluan sungai" loading="lazy">
+<a class="go" href="https://maps.app.goo.gl/wkQLtobiaoTgbVTG6" target="_blank" rel="noopener">Buka di Google Maps</a>
+</section>
+
+<style>
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
 label{display:grid;gap:5px;font-weight:600;font-size:15px}
 label small{font-weight:400;color:var(--mute);font-size:13px}
@@ -70,7 +81,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .err{border-color:#d0442c!important}
 .nights{margin-top:12px;background:var(--soft);border-radius:10px;padding:10px 14px;font-weight:600}
 </style>
-<section>
+<section id="s-tarikh">
 <h2>Tarikh dan tetamu</h2>
 <p class="sub">Masuk 2pm, keluar 12pm. Tekan tarikh check-in, kemudian tarikh check-out.</p>
 <style>
@@ -83,7 +94,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .calg .wd{text-align:center;font-size:12px;color:var(--mute);font-weight:600;padding:2px 0}
 .calg button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 2px;cursor:pointer;display:grid;align-content:center;gap:1px}
 .calg button b{font-size:15px}
-.calg button span{font-size:11px;color:var(--mute);line-height:1.1}
+.calg button span{font-size:12px;color:var(--mute);line-height:1.1;font-weight:600}
+@media(min-width:600px){.calg button span::after{content:' kosong';font-weight:400}.calg button.full span::after{content:''}}
 .calg button.few span{color:#b5531c;font-weight:700}
 .calg button.full{background:light-dark(#f3e1dc,#3a221d)}
 .calg button.full span{color:#b5431c;font-weight:700}
@@ -96,16 +108,27 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 <div class="cal">
 <div class="calh"><button type="button" id="calPrev" aria-label="Bulan sebelum">‹</button><b id="calT"></b><button type="button" id="calNext" aria-label="Bulan seterusnya">›</button></div>
 <div class="calg" id="calG"></div>
-<div class="legend"><span>Nombor kecil = bilik kosong malam tu</span><span id="calLoad"></span></div>
+<div class="legend"><span>Nombor kecil = bilik kosong malam tu · Merah = penuh</span><span id="calLoad"></span></div>
 </div>
-<div class="grid">
-<label>Tarikh check-in<input id="cin" type="date" required></label>
-<label>Tarikh check-out<input id="cout" type="date" required></label>
-<label>Dewasa<input id="dewasa" type="number" min="1" value="2" inputmode="numeric"></label>
-<label>Kanak-kanak <small>3 hingga 12 tahun</small><input id="kanak" type="number" min="0" value="0" inputmode="numeric"></label>
-<label>Kenderaan<input id="kereta" type="number" min="0" value="1" inputmode="numeric"></label>
+<div class="nights" id="nights">Pilih tarikh check-in pada kalendar</div>
+<details class="manual"><summary>Atau taip tarikh sendiri</summary>
+<div class="grid" style="margin-top:10px">
+<label>Tarikh check-in<input id="cin" type="date"></label>
+<label>Tarikh check-out<input id="cout" type="date"></label>
+</div></details>
+<style>
+.manual{margin-top:8px;font-size:14px}.manual summary{cursor:pointer;color:var(--mute);min-height:36px;display:flex;align-items:center}
+.cnts{display:grid;gap:8px;margin-top:14px}
+.cnt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px}
+.cnt b{display:block}.cnt small{color:var(--mute);font-size:13px}
+.cnt .step input{width:42px;min-height:40px;text-align:center;font-weight:800;border:0;background:transparent;padding:0;-moz-appearance:textfield}
+.cnt .step input::-webkit-inner-spin-button{display:none}
+</style>
+<div class="cnts">
+<div class="cnt"><div><b>Dewasa</b><small>13 tahun ke atas</small></div><div class="step"><button type="button" data-inc="dewasa" data-d="-1" aria-label="Kurang dewasa">−</button><input id="dewasa" type="number" min="1" max="60" value="2" inputmode="numeric" aria-label="Dewasa"><button type="button" data-inc="dewasa" data-d="1" aria-label="Tambah dewasa">+</button></div></div>
+<div class="cnt"><div><b>Kanak-kanak</b><small>3 hingga 12 tahun</small></div><div class="step"><button type="button" data-inc="kanak" data-d="-1" aria-label="Kurang kanak-kanak">−</button><input id="kanak" type="number" min="0" max="60" value="0" inputmode="numeric" aria-label="Kanak-kanak"><button type="button" data-inc="kanak" data-d="1" aria-label="Tambah kanak-kanak">+</button></div></div>
+<div class="cnt"><div><b>Kenderaan</b><small>Untuk tempat letak kereta</small></div><div class="step"><button type="button" data-inc="kereta" data-d="-1" aria-label="Kurang kenderaan">−</button><input id="kereta" type="number" min="0" max="30" value="1" inputmode="numeric" aria-label="Kenderaan"><button type="button" data-inc="kereta" data-d="1" aria-label="Tambah kenderaan">+</button></div></div>
 </div>
-<div class="nights" id="nights">Pilih tarikh untuk kira bilangan malam</div>
 </section>
 
 <style>
@@ -139,9 +162,17 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .step output{width:24px;text-align:center;font-weight:800}
 .warn{color:#b5531c;font-weight:600;margin:10px 0 0;font-size:15px}
 </style>
-<section>
+<section id="s-bilik">
 <h2>Pilih bilik</h2>
 <p class="sub">Setiap bilik ada satu unit sahaja. Harga semalam, termasuk sarapan. Semua bilik ada aircond dan kipas, bilik air, TV Njoi, meja dan kerusi, kettle dan seterika.</p>
+<style>
+.capbar{position:sticky;top:0;z-index:3;background:var(--card);padding:10px 0 12px;margin-bottom:4px}
+.capbar div:first-child{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:6px;gap:8px;flex-wrap:wrap}
+.track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:#e8a33a;border-radius:99px;transition:width .3s}
+.track i.ok{background:#2f8a4b}
+</style>
+<div class="capbar"><div><span id="capTxt">Pilih bilik untuk semua tetamu</span><span id="capRoom"></span></div><div class="track"><i id="capFill"></i></div></div>
 <div class="rooms2" id="rooms"></div>
 <p class="warn" id="cap" hidden></p>
 </section>
@@ -160,22 +191,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .chk input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--forest)}
 .chk span{display:block;font-weight:400;color:var(--mute);font-size:14px}
 </style>
-<style>
-.map img{width:100%;border-radius:12px;border:1px solid var(--line)}
-.go{display:inline-flex;align-items:center;min-height:46px;margin-top:12px;padding:10px 18px;border-radius:12px;background:var(--forest);color:#fff;font-weight:800;text-decoration:none}
-</style>
-<section class="map">
-<h2>Lokasi dan pelan chalet</h2>
-<p class="sub">Arissa, Izz, Tihani dan Humayra sebaris dekat laluan sungai 1. Rayyan, Zhafran dan Umar berhampiran ofis, dataran dan dapur.</p>
-<img src="img/pelan.jpg" alt="Pelan susun atur Chalet Atuk Dolah: bilik, ofis, surau, kolam, dapur, tempat letak kereta dan laluan sungai" loading="lazy">
-<a class="go" href="https://maps.app.goo.gl/wkQLtobiaoTgbVTG6" target="_blank" rel="noopener">Buka di Google Maps</a>
-</section>
 
-<section>
+<section id="s-maklumat">
 <h2>Maklumat anda</h2>
 <div class="grid">
 <label>Nama penuh<input id="nama" autocomplete="name" required></label>
-<label>Nombor telefon<input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="01x-xxx xxxx" required></label>
+<label>Nombor telefon <small>Nombor WhatsApp</small><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="01x-xxx xxxx" required><small id="telHint" style="color:#d0442c" hidden>Semak nombor telefon, contoh 012-345 6789</small></label>
 <label>Emel<input id="emel" type="email" autocomplete="email"></label>
 <input id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
 <label>Alamat<input id="alamat" autocomplete="street-address" placeholder="Bandar, negeri"></label>
@@ -186,7 +207,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 <style>
 .rules{margin:0;padding-left:20px;display:grid;gap:6px}
 </style>
-<section>
+<section id="s-peraturan">
 <h2>Peraturan penting</h2>
 <ul class="rules">
 <li>Kawasan ini private, hanya untuk tetamu yang menginap.</li>
@@ -220,11 +241,14 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .bar>div{max-width:820px;margin:auto;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
 .tot b{font-size:24px;font-weight:800;display:block;line-height:1.1}
 .tot span{font-size:14px;color:var(--mute)}
+.send.next{background:var(--forest)}
+.flash{animation:fl 1.2s}
+@keyframes fl{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 4px #e8a33a}}
 .send{background:var(--wa);color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:13px 22px;min-height:48px;display:inline-flex;align-items:center}
 .msg{width:100%;color:#d0442c;font-size:14px;font-weight:600;margin:0}
 </style>
 <div class="bar"><div>
-<div class="tot"><b id="tot">RM0</b><span id="dep">Deposit 50%: RM0</span></div>
+<div class="tot"><b id="tot">RM0</b><span id="dep">Deposit 50%: RM0</span><span id="ring" style="display:block"></span></div>
 <a class="send" id="send" href="#" rel="noopener" target="_blank">Hantar di WhatsApp</a>
 <p class="msg" id="msg" hidden></p>
 </div></div>
@@ -249,6 +273,9 @@ $('acts').innerHTML=ACTS.map((a,i)=>`<label class="chk"><input type="checkbox" i
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=ymd(new Date());$('cin').min=today;$('cout').min=today;
 const fmt=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const HARI=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'],BLN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+const cantik=s=>{const d=new Date(s+'T00:00');return `${HARI[d.getDay()]} ${d.getDate()} ${BLN[d.getMonth()]}`};
+const telOK=t=>{const d=String(t).replace(/\D/g,'');return /^(01\d{8,9}|601\d{8,9}|0[3-9]\d{7,8}|60[3-9]\d{7,8})$/.test(d)};
 function nights(){const a=$('cin').value,b=$('cout').value;if(!a||!b)return 0;const n=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);return n>0?n:0}
 const num=id=>Math.max(0,parseInt($(id).value)||0);
 let PENUH=[],kunci='';
@@ -273,8 +300,8 @@ async function lukisKal(){
     for(let d=1;d<=dim;d++){
       const ds=`${ym}-${pad(d)}`,past=ds<today,isi=hari?(hari[ds]||[]).length:0,kos=ROOMS.length-isi;
       const cls=[kos===0?'full':kos<=2?'few':'',ds===cin||ds===cout?'sel':'',cin&&cout&&ds>cin&&ds<cout?'mid':''].join(' ');
-      const lbl=hari===null?'':kos===0?'Penuh':`${kos} kosong`;
-      h+=`<button type="button" class="${cls}" data-day="${ds}" ${past?'disabled':''} aria-label="${d} ${BULAN[cM]}${lbl?', '+lbl:''}"><b>${d}</b><span>${past?'':lbl}</span></button>`;
+      const lbl=hari===null?'':kos===0?'Penuh':`${kos}`;const al=hari===null?'':kos===0?'penuh':`${kos} bilik kosong`;
+      h+=`<button type="button" class="${cls}" data-day="${ds}" ${past?'disabled':''} aria-label="${d} ${BULAN[cM]}${al?', '+al:''}"><b>${d}</b><span>${past?'':lbl}</span></button>`;
     }
     $('calG').innerHTML=h;
   };
@@ -300,29 +327,61 @@ function paparPenuh(){
     b.textContent=full?'Penuh pada tarikh ini':(q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni')});
   calc();
 }
+function nextStep(n){
+  if(!n)return{label:$('cin').value?'Pilih tarikh check-out ›':'Pilih tarikh ›',el:'s-tarikh'};
+  if(!q.r.some(Boolean))return{label:'Pilih bilik ›',el:'s-bilik'};
+  if(!$('nama').value.trim())return{label:'Isi nama ›',el:'s-maklumat',f:'nama'};
+  if(!telOK($('tel').value))return{label:'Isi nombor telefon ›',el:'s-maklumat',f:'tel'};
+  if(!$('setuju').checked)return{label:'Setuju peraturan ›',el:'s-peraturan',f:'setuju'};
+  return null;
+}
+let drafT;
+function simpanDraf(segera){clearTimeout(drafT);const tulis=()=>{try{localStorage.setItem('drafAD',JSON.stringify({v:1,f:Object.fromEntries(['nama','tel','emel','alamat','nota','cin','cout','dewasa','kanak','kereta'].map(k=>[k,$(k).value])),r:q.r,a:q.a,act:ACTS.map((x,i)=>$('act'+i).checked)}))}catch(e){}};if(segera)tulis();else drafT=setTimeout(tulis,400)}
+addEventListener('pagehide',()=>simpanDraf(true));
+function pulihDraf(){
+  let d;try{d=JSON.parse(localStorage.getItem('drafAD')||'null')}catch(e){}
+  if(!d||d.v!==1)return;
+  Object.entries(d.f||{}).forEach(([k,v])=>{if($(k)&&v!=null)$(k).value=v});
+  if($('cin').value&&$('cin').value<today){$('cin').value='';$('cout').value=''}
+  (d.r||[]).forEach((c,i)=>{if(c&&ROOMS[i]){q.r[i]=1;$('r'+i).classList.add('on');const b=document.querySelector(`button[data-room="${i}"]`);b.setAttribute('aria-pressed',true);b.textContent='✓ Dipilih (tekan untuk batal)'}});
+  (d.a||[]).forEach((c,i)=>{if(c&&ADDS[i]){q.a[i]=1;$('a'+i).classList.add('on');const b=document.querySelector(`button[data-add="${i}"]`);b.setAttribute('aria-pressed',true);b.textContent='✓ Dipilih'}});
+  (d.act||[]).forEach((c,i)=>{if($('act'+i))$('act'+i).checked=!!c});
+  if($('cin').value){cY=+$('cin').value.slice(0,4);cM=+$('cin').value.slice(5,7)-1}
+}
 function calc(){
   const n=nights();
   const per=q.r.reduce((s,c,i)=>s+c*ROOMS[i][1],0)+q.a.reduce((s,c,i)=>s+c*ADDS[i][1],0);
   const total=per*n,dep=Math.ceil(total/2);
   semakKosong(n);
-  $('nights').textContent=n?`${n} malam · ${fmt($('cin').value)} hingga ${fmt($('cout').value)}`:($('cin').value&&$('cout').value?'Tarikh check-out mesti selepas check-in':'Pilih tarikh untuk kira bilangan malam');
+  const ci=$('cin').value,co=$('cout').value;
+  $('nights').textContent=n?`${cantik(ci)} → ${cantik(co)} · ${n} malam`:ci&&co?'Tarikh check-out mesti selepas check-in':ci?`Check-in ${cantik(ci)}. Sekarang tekan tarikh check-out.`:'Pilih tarikh check-in pada kalendar';
   $('tot').textContent=rm(total);$('dep').textContent=`Deposit 50%: ${rm(dep)}`;$('dep2').textContent=rm(dep);
   const cap=q.r.reduce((s,c,i)=>s+c*ROOMS[i][3],0),pax=num('dewasa')+num('kanak');
   $('cap').hidden=!(cap&&pax>cap);$('cap').textContent=`Bilangan tetamu (${pax}) melebihi kapasiti maksimum bilik dipilih (${cap} pax). Sila pilih bilik tambahan.`;
+  const nb=q.r.filter(Boolean).length;
+  $('capTxt').textContent=nb?`Tempat untuk ${cap} orang · Tetamu ${pax} orang`:`Tetamu ${pax} orang · pilih bilik`;
+  $('capRoom').textContent=nb?`${nb} bilik dipilih`:'';
+  $('capFill').style.width=(pax?Math.min(cap/pax,1)*100:0)+'%';$('capFill').classList.toggle('ok',nb>0&&cap>=pax);
+  $('ring').textContent=n||nb?[n?`${n} malam`:'',nb?`${nb} bilik`:''].filter(Boolean).join(' · '):'';
+  const ns=nextStep(n);$('send').textContent=ns?ns.label:'Hantar di WhatsApp';$('send').classList.toggle('next',!!ns);
+  simpanDraf();
   return {n,total,dep};
 }
 document.addEventListener('click',e=>{const ad=e.target.closest('button[data-add]');if(ad){const i=+ad.dataset.add;q.a[i]=q.a[i]?0:1;$('a'+i).classList.toggle('on',!!q.a[i]);ad.setAttribute('aria-pressed',!!q.a[i]);ad.textContent=q.a[i]?'✓ Dipilih':'Tambah';calc();return}const p=e.target.closest('button[data-room]');if(p){const i=+p.dataset.room;q.r[i]=q.r[i]?0:1;$('r'+i).classList.toggle('on',!!q.r[i]);p.setAttribute('aria-pressed',!!q.r[i]);p.textContent=q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni';calc();return}const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;q[k][i]=Math.max(0,Math.min(9,q[k][i]+ +b.dataset.d));$(k+'o'+i).textContent=q[k][i];$(k+i).classList.toggle('on',q[k][i]>0);calc()});
 ['cin','cout','dewasa','kanak','kereta'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='cin'&&$('cin').value)$('cout').min=$('cin').value;calc();if(id==='cin'||id==='cout'){const v=$(id).value;if(v){cY=+v.slice(0,4);cM=+v.slice(5,7)-1}lukisKal()}}));
+['nama','tel','emel','alamat','nota'].forEach(id=>$(id).addEventListener('input',()=>{$(id).classList.remove('err');if(id==='tel')$('telHint').hidden=true;calc()}));
+$('tel').addEventListener('blur',()=>{const v=$('tel').value.trim();$('telHint').hidden=!v||telOK(v)});
+$('setuju').addEventListener('change',calc);
+ACTS.forEach((a,i)=>$('act'+i).addEventListener('change',simpanDraf));
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-inc]');if(!b)return;const f=$(b.dataset.inc),mn=+f.min||0,mx=+f.max||99;f.value=Math.max(mn,Math.min(mx,(parseInt(f.value)||0)+ +b.dataset.d));f.dispatchEvent(new Event('input',{bubbles:true}))});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){Object.keys(CACHE).forEach(k=>delete CACHE[k]);kunci='';lukisKal();calc()}});
 $('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b&&!b.disabled)pilihHari(b.dataset.day)});
 $('calPrev').addEventListener('click',()=>{if(--cM<0){cM=11;cY--}lukisKal()});
 $('calNext').addEventListener('click',()=>{if(++cM>11){cM=0;cY++}lukisKal()});
 $('send').addEventListener('click',e=>{
-  const {n,total,dep}=calc();const errs=[];
-  if(!n)errs.push('tarikh yang betul');
-  if(!q.r.some(c=>c))errs.push('sekurang-kurangnya satu bilik');
-  ['nama','tel'].forEach(id=>{const bad=!$(id).value.trim();$(id).classList.toggle('err',bad);if(bad)errs.push(id==='nama'?'nama':'nombor telefon')});
-  if(!$('setuju').checked)errs.push('tanda setuju peraturan');
-  if(errs.length){e.preventDefault();$('msg').hidden=false;$('msg').textContent='Sila lengkapkan: '+errs.join(', ')+'.';return}
+  const {n,total,dep}=calc();const ns=nextStep(n);
+  if(ns){e.preventDefault();const sec=$(ns.el);sec.scrollIntoView({behavior:'smooth',block:'start'});sec.classList.remove('flash');void sec.offsetWidth;sec.classList.add('flash');
+    if(ns.f){const f=$(ns.f);if(ns.f!=='setuju')f.classList.add('err');if(ns.f==='tel'&&f.value.trim())$('telHint').hidden=false;setTimeout(()=>f.focus({preventScroll:true}),450)}return}
   $('msg').hidden=true;
   const v=id=>$(id).value.trim();
   const rooms=q.r.map((c,i)=>c?`• ${ROOMS[i][0]} (${ROOMS[i][2]}) = ${rm(ROOMS[i][1]*n)}`:'').filter(Boolean);
@@ -337,7 +396,7 @@ $('send').addEventListener('click',e=>{
   $('done').hidden=false;setTimeout(()=>$('done').scrollIntoView({behavior:'smooth'}),300);
 });
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('msgbox').value);b.textContent='✓ Mesej disalin'}catch(e){$('msgbox').select();b.textContent='Tekan lama pada kotak di bawah untuk salin'}});
-calc();lukisKal();
+pulihDraf();calc();lukisKal();
 }
 </script>
 </body>
