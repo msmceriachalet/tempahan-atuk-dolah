@@ -49,6 +49,16 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;
 textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15251b;color:#fff;padding:12px 18px;border-radius:12px;max-width:92vw;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .empty{text-align:center;color:var(--mute);padding:30px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;cursor:pointer}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.calg .wd{text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+.calg button{min-height:64px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:3px;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left}
+.calg button b{font-size:13px}
+.calg button i{font-style:normal;font-size:10px;line-height:1.15;background:var(--soft);border-radius:4px;padding:1px 3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.calg button i.baru{background:light-dark(#fbeccc,#4a3a18)}
+.calg button.td{border:2px solid var(--acc)}
+.calg button.sel{outline:3px solid var(--forest)}
 .today{background:var(--acc);color:#15251b;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800}
 </style>
 </head>
@@ -96,9 +106,26 @@ async function muat(){
   try{const r=await api({op:'senarai'});if(!r.ok)throw new Error(r.err);DATA=r.list;render()}
   catch(e){$('list').innerHTML=`<p class="empty">Gagal memuatkan: ${esc(e.message)}</p>`}
 }
-const TABS=[['tindakan','Perlu tindakan',x=>x.status==='Baru'],['datang','Akan datang',x=>(x.status==='Deposit diterima'||x.status==='Selesai bayar')&&x.cout>=today],['hariini','Hari ini',x=>x.status!=='Batal'&&x.cin<=today&&x.cout>=today],['semua','Semua',x=>true]];
+const TABS=[['kalendar','Kalendar',x=>false],['tindakan','Perlu tindakan',x=>x.status==='Baru'],['datang','Akan datang',x=>(x.status==='Deposit diterima'||x.status==='Selesai bayar')&&x.cout>=today],['hariini','Hari ini',x=>x.status!=='Batal'&&x.cin<=today&&x.cout>=today],['semua','Semua',x=>true]];
+const BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const pad=n=>String(n).padStart(2,'0');
+let kY=new Date().getFullYear(),kM=new Date().getMonth(),kDay=today;
+function kalendar(){
+  const ym=`${kY}-${pad(kM+1)}`,first=new Date(kY,kM,1),off=(first.getDay()+6)%7,dim=new Date(kY,kM+1,0).getDate();
+  const aktif=DATA.filter(x=>x.status!=='Batal');
+  const malam=ds=>aktif.filter(x=>x.cin<=ds&&ds<x.cout);
+  let h=`<div class="box"><div class="calh"><button type="button" data-km="-1" aria-label="Bulan sebelum">‹</button><b>${BULAN[kM]} ${kY}</b><button type="button" data-km="1" aria-label="Bulan seterusnya">›</button></div><div class="calg">`+['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(off);
+  for(let d=1;d<=dim;d++){const ds=`${ym}-${pad(d)}`,L=malam(ds);
+    h+=`<button type="button" data-kday="${ds}" class="${ds===today?'td':''} ${ds===kDay?'sel':''}"><b>${d}</b>${L.slice(0,3).map(x=>`<i class="${x.status==='Baru'?'baru':''}">${esc(String(x.bilik).split(',').map(b=>b.trim().slice(0,3)).join(','))}</i>`).join('')}${L.length>3?`<i>+${L.length-3}</i>`:''}</button>`}
+  h+=`</div><p class="meta" style="margin-bottom:0">Hijau = deposit diterima. Kuning = baru, belum bayar. Tekan tarikh untuk lihat butiran.</p></div>`;
+  const L=malam(kDay).sort((a,b)=>a.status==='Baru'?1:-1);
+  h+=`<h2 style="font-size:18px;margin:4px 0">Malam ${fmt(kDay)}: ${L.length?L.length+' tempahan':'tiada tempahan'}</h2>`+L.map(card).join('');
+  $('list').innerHTML=h;
+}
 function render(){
-  $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}<b>${DATA.filter(t[2]).length}</b></button>`).join('');
+  $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
+  $('cari').hidden=TAB==='kalendar';
+  if(TAB==='kalendar')return kalendar();
   const f=TABS.find(t=>t[0]===TAB)[2],q=$('cari').value.trim().toLowerCase();
   let L=DATA.filter(f).filter(x=>!q||[x.nama,x.tel,x.id,x.bilik,x.emel].join(' ').toLowerCase().includes(q));
   if(TAB==='datang'||TAB==='hariini')L=L.slice().sort((a,b)=>a.cin<b.cin?-1:1);
@@ -143,6 +170,8 @@ function sahkan(teks){return new Promise(res=>{const d=document.createElement('d
 document.addEventListener('change',e=>{if(e.target.matches('select[data-row]'))tukar(e.target)});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;render();return}
+  const km=e.target.closest('[data-km]');if(km){kM+=+km.dataset.km;if(kM<0){kM=11;kY--}if(kM>11){kM=0;kY++}render();return}
+  const kd=e.target.closest('[data-kday]');if(kd){kDay=kd.dataset.kday;render();return}
   const n=e.target.closest('[data-nota]');if(n){n.disabled=true;try{const r=await api({op:'nota',row:+n.dataset.nota,id:n.dataset.id,nota:$('n'+n.dataset.nota).value});if(!r.ok)throw new Error(r.err);DATA.find(d=>d.row===+n.dataset.nota).nota=$('n'+n.dataset.nota).value;toast('Nota disimpan')}catch(err){toast('Gagal: '+err.message)}finally{n.disabled=false}}
 });
 $('cari').addEventListener('input',render);

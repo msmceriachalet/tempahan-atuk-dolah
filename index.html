@@ -72,7 +72,32 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 </style>
 <section>
 <h2>Tarikh dan tetamu</h2>
-<p class="sub">Masuk 2pm, keluar 12pm.</p>
+<p class="sub">Masuk 2pm, keluar 12pm. Tekan tarikh check-in, kemudian tarikh check-out.</p>
+<style>
+.cal{margin-bottom:16px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh b{font-size:17px}
+.calh button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;cursor:pointer}
+.calh button:disabled{opacity:.35;cursor:default}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calg .wd{text-align:center;font-size:12px;color:var(--mute);font-weight:600;padding:2px 0}
+.calg button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 2px;cursor:pointer;display:grid;align-content:center;gap:1px}
+.calg button b{font-size:15px}
+.calg button span{font-size:11px;color:var(--mute);line-height:1.1}
+.calg button.few span{color:#b5531c;font-weight:700}
+.calg button.full{background:light-dark(#f3e1dc,#3a221d)}
+.calg button.full span{color:#b5431c;font-weight:700}
+.calg button:disabled{opacity:.4;cursor:default}
+.calg button.sel{background:var(--forest);border-color:var(--forest);color:#fff}
+.calg button.sel span{color:#e6f2e8}
+.calg button.mid{background:var(--soft);border-color:var(--forest)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+<div class="cal">
+<div class="calh"><button type="button" id="calPrev" aria-label="Bulan sebelum">‹</button><b id="calT"></b><button type="button" id="calNext" aria-label="Bulan seterusnya">›</button></div>
+<div class="calg" id="calG"></div>
+<div class="legend"><span>Nombor kecil = bilik kosong malam tu</span><span id="calLoad"></span></div>
+</div>
 <div class="grid">
 <label>Tarikh check-in<input id="cin" type="date" required></label>
 <label>Tarikh check-out<input id="cout" type="date" required></label>
@@ -225,6 +250,41 @@ const fmt=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 function nights(){const a=$('cin').value,b=$('cout').value;if(!a||!b)return 0;const n=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);return n>0?n:0}
 const num=id=>Math.max(0,parseInt($(id).value)||0);
 let PENUH=[],kunci='';
+const BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const now0=new Date();let cY=now0.getFullYear(),cM=now0.getMonth();const CACHE={};
+const pad=n=>String(n).padStart(2,'0');
+async function ambilBulan(ym){
+  if(CACHE[ym])return CACHE[ym];
+  if(!REKOD.startsWith('https://'))return CACHE[ym]={};
+  $('calLoad').textContent='Memuatkan kekosongan...';
+  try{const r=await fetch(`${REKOD}?a=bulan&ym=${ym}`).then(x=>x.json());CACHE[ym]=r.hari||{}}catch(e){CACHE[ym]=null}
+  $('calLoad').textContent=CACHE[ym]===null?'Kekosongan tak dapat dimuatkan, sila pilih tarikh terus':'';
+  return CACHE[ym]||{};
+}
+async function lukisKal(){
+  const ym=`${cY}-${pad(cM+1)}`;$('calT').textContent=`${BULAN[cM]} ${cY}`;
+  $('calPrev').disabled=cY===now0.getFullYear()&&cM===now0.getMonth();
+  const tulis=hari=>{
+    const first=new Date(cY,cM,1),off=(first.getDay()+6)%7,dim=new Date(cY,cM+1,0).getDate();
+    const cin=$('cin').value,cout=$('cout').value;
+    let h=['Isn','Sel','Rab','Kha','Jum','Sab','Ahd'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(off);
+    for(let d=1;d<=dim;d++){
+      const ds=`${ym}-${pad(d)}`,past=ds<today,isi=hari?(hari[ds]||[]).length:0,kos=ROOMS.length-isi;
+      const cls=[kos===0?'full':kos<=2?'few':'',ds===cin||ds===cout?'sel':'',cin&&cout&&ds>cin&&ds<cout?'mid':''].join(' ');
+      const lbl=hari===null?'':kos===0?'Penuh':`${kos} kosong`;
+      h+=`<button type="button" class="${cls}" data-day="${ds}" ${past?'disabled':''} aria-label="${d} ${BULAN[cM]}${lbl?', '+lbl:''}"><b>${d}</b><span>${past?'':lbl}</span></button>`;
+    }
+    $('calG').innerHTML=h;
+  };
+  tulis(CACHE[ym]===undefined?{}:CACHE[ym]);
+  if(CACHE[ym]===undefined){const hari=await ambilBulan(ym);if(ym===`${cY}-${pad(cM+1)}`)tulis(hari)}
+}
+function pilihHari(ds){
+  const cin=$('cin').value,cout=$('cout').value;
+  if(!cin||cout||ds<=cin){$('cin').value=ds;$('cout').value='';$('cout').min=ds}
+  else{$('cout').value=ds}
+  calc();lukisKal();
+}
 async function semakKosong(n){
   const k=n?$('cin').value+'_'+$('cout').value:'';
   if(k===kunci)return;kunci=k;PENUH=[];paparPenuh();
@@ -250,7 +310,10 @@ function calc(){
   return {n,total,dep};
 }
 document.addEventListener('click',e=>{const p=e.target.closest('button[data-room]');if(p){const i=+p.dataset.room;q.r[i]=q.r[i]?0:1;$('r'+i).classList.toggle('on',!!q.r[i]);p.setAttribute('aria-pressed',!!q.r[i]);p.textContent=q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni';calc();return}const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;q[k][i]=Math.max(0,Math.min(9,q[k][i]+ +b.dataset.d));$(k+'o'+i).textContent=q[k][i];$(k+i).classList.toggle('on',q[k][i]>0);calc()});
-['cin','cout','dewasa','kanak','kereta'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='cin'&&$('cin').value)$('cout').min=$('cin').value;calc()}));
+['cin','cout','dewasa','kanak','kereta'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='cin'&&$('cin').value)$('cout').min=$('cin').value;calc();if(id==='cin'||id==='cout'){const v=$(id).value;if(v){cY=+v.slice(0,4);cM=+v.slice(5,7)-1}lukisKal()}}));
+$('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b&&!b.disabled)pilihHari(b.dataset.day)});
+$('calPrev').addEventListener('click',()=>{if(--cM<0){cM=11;cY--}lukisKal()});
+$('calNext').addEventListener('click',()=>{if(++cM>11){cM=0;cY++}lukisKal()});
 $('send').addEventListener('click',e=>{
   const {n,total,dep}=calc();const errs=[];
   if(!n)errs.push('tarikh yang betul');
@@ -272,7 +335,7 @@ $('send').addEventListener('click',e=>{
   $('done').hidden=false;setTimeout(()=>$('done').scrollIntoView({behavior:'smooth'}),300);
 });
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('msgbox').value);b.textContent='✓ Mesej disalin'}catch(e){$('msgbox').select();b.textContent='Tekan lama pada kotak di bawah untuk salin'}});
-calc();
+calc();lukisKal();
 }
 </script>
 </body>
