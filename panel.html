@@ -102,6 +102,7 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 </div>
 <div id="panel" hidden style="display:grid;gap:14px">
 <div class="tabs" id="tabs"></div>
+<button class="add" type="button" id="tambahT">+ Tambah tempahan (lama / WhatsApp / walk-in)</button>
 <input id="cari" type="search" placeholder="Cari nama, telefon, ID atau bilik">
 <div id="list" style="display:grid;gap:12px"></div>
 <p class="meta" id="masaK" style="text-align:center;margin:0"></p>
@@ -145,7 +146,7 @@ async function muat(senyap){
     const baru=DATA.length&&r.list.filter(x=>x.status==='Baru'&&!DATA.some(d=>d.id===x.id)).length;
     DATA=r.list;
     const fokus=document.activeElement&&document.activeElement.matches('textarea,select');
-    if(TAB==='tetapan'){if(!senyap)render()}else if(!senyap||!fokus)render();
+    if(TAB==='tetapan'||TAB==='manual'){if(!senyap)render()}else if(!senyap||!fokus)render();
     const d=new Date();$('masaK').textContent=`Dikemas kini ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · auto setiap minit`;
     if(baru)toast(`${baru} tempahan baru masuk`);
   }catch(e){if(!senyap)$('list').innerHTML=`<p class="empty">Gagal memuatkan: ${esc(e.message)}</p>`}
@@ -173,7 +174,8 @@ function kalendar(){
 }
 function render(){
   $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'||t[0]==='tetapan'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
-  $('cari').hidden=TAB==='kalendar'||TAB==='tetapan';$('muat').hidden=TAB==='tetapan';
+  $('cari').hidden=TAB==='kalendar'||TAB==='tetapan'||TAB==='manual';$('muat').hidden=TAB==='tetapan'||TAB==='manual';$('tambahT').hidden=TAB==='tetapan'||TAB==='manual';
+  if(TAB==='manual')return borangManual();
   if(TAB==='kalendar')return kalendar();
   if(TAB==='tetapan')return tetapan();
   const f=TABS.find(t=>t[0]===TAB)[2],q=$('cari').value.trim().toLowerCase();
@@ -283,6 +285,52 @@ document.addEventListener('click',async e=>{
   }
 });
 const PENUHS=['Deposit diterima','Selesai bayar'];
+// ---------- Tambah tempahan manual ----------
+let jumlahSendiri=false,TABLAMA='tindakan';
+$('tambahT').addEventListener('click',()=>{TABLAMA=TAB;TAB='manual';jumlahSendiri=false;render();scrollTo(0,0)});
+function borangManual(){
+  if(!TS){$('list').innerHTML='<p class="empty">Memuatkan...</p>';muatTetapan().then(()=>{if(TAB==='manual')render()});return}
+  $('list').innerHTML=`<div class="box set" style="display:grid;gap:12px">
+<h2>Tambah tempahan</h2><p class="sub" style="margin:0">Untuk tempahan yang dibuat sebelum sistem ini, melalui WhatsApp, telefon atau walk-in. Tarikh akan jadi penuh di laman tempahan.</p>
+<div class="fg"><label>Nama tetamu *<input type="text" id="mNama"></label><label>Telefon<input type="text" id="mTel" inputmode="tel"></label><label>Emel (pilihan)<input type="text" id="mEmel" inputmode="email"></label></div>
+<div class="fg"><label>Check-in *<input type="date" id="mCin"></label><label>Check-out *<input type="date" id="mCout"></label><label>Dewasa<input type="number" id="mDewasa" value="2" min="0" inputmode="numeric"></label><label>Kanak-kanak<input type="number" id="mKanak" value="0" min="0" inputmode="numeric"></label></div>
+<div><p class="fl" style="margin:0 0 4px">Bilik *</p><div class="row">${TS.bilik.map(b=>`<label class="ck"><input type="checkbox" class="mBilik" value="${esc(b.nama)}">${esc(b.nama)}</label>`).join('')}</div></div>
+${TS.tambahan.length?`<div><p class="fl" style="margin:0 0 4px">Tambahan</p><div class="row">${TS.tambahan.map(a=>`<label class="ck"><input type="checkbox" class="mTam" value="${esc(a.nama)}">${esc(a.nama)}</label>`).join('')}</div></div>`:''}
+<div class="fg"><label>Status<select id="mStatus"><option>Deposit diterima</option><option>Selesai bayar</option><option>Baru</option></select></label><label>Jumlah (RM)<input type="number" id="mJumlah" min="0" inputmode="numeric"></label><label>Deposit dibayar (RM, kosong = 50%)<input type="number" id="mDep" min="0" inputmode="numeric"></label></div>
+<p class="meta" id="mKira" style="margin:0"></p>
+<label class="fl">Catatan<textarea id="mCatatan" rows="2" placeholder="Cth: tempahan melalui WhatsApp Oktober, bayar deposit tunai"></textarea></label>
+<label class="ck"><input type="checkbox" id="mResit">Hantar emel resit kepada tetamu (perlu emel)</label>
+<div class="row"><button class="btn" type="button" id="mSimpan">Simpan tempahan</button><button class="btn" type="button" id="mBatal" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Batal</button></div>
+</div>`;
+}
+const hujungM=ds=>(TS.hujung||[]).includes(new Date(ds+'T00:00').getDay())||(TS.cuti||[]).includes(ds);
+function kiraManual(){
+  const a=$('mCin').value,b=$('mCout').value;if(!a||!b||b<=a){$('mKira').textContent='';return}
+  const malam=[];const d=new Date(a+'T00:00');while(true){const s2=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;if(s2>=b)break;malam.push(s2);d.setDate(d.getDate()+1)}
+  const bil=[...document.querySelectorAll('.mBilik:checked')].map(x=>TS.bilik.find(r=>r.nama===x.value)).filter(Boolean);
+  const tam=[...document.querySelectorAll('.mTam:checked')].map(x=>TS.tambahan.find(r=>r.nama===x.value)).filter(Boolean);
+  const jum=bil.reduce((s2,r)=>s2+malam.reduce((t,ds)=>t+(hujungM(ds)&&r.hargaHujung?r.hargaHujung:r.harga),0),0)+tam.reduce((s2,x)=>s2+x.harga*malam.length,0);
+  if(!jumlahSendiri)$('mJumlah').value=jum||'';
+  $('mKira').textContent=`${malam.length} malam · ikut harga semasa ${rm(jum)}${jumlahSendiri?' (anda isi jumlah sendiri)':''}. Ubah jumlah jika harga sebenar berbeza.`;
+}
+document.addEventListener('input',e=>{if(TAB!=='manual')return;if(e.target.id==='mJumlah')jumlahSendiri=e.target.value!=='';if(e.target.matches('#mCin,#mCout,.mBilik,.mTam'))kiraManual();if(e.target.id==='mCin'&&$('mCin').value)$('mCout').min=$('mCin').value});
+document.addEventListener('click',async e=>{
+  if(TAB!=='manual')return;
+  if(e.target.closest('#mBatal')){TAB=TABLAMA;render();return}
+  const sv=e.target.closest('#mSimpan');if(!sv)return;
+  const body={op:'manual',nama:$('mNama').value.trim(),tel:$('mTel').value.trim(),emel:$('mEmel').value.trim(),cin:$('mCin').value,cout:$('mCout').value,dewasa:+$('mDewasa').value||0,kanak:+$('mKanak').value||0,kereta:0,
+    bilik:[...document.querySelectorAll('.mBilik:checked')].map(x=>x.value),tambahan:[...document.querySelectorAll('.mTam:checked')].map(x=>x.value),
+    status:$('mStatus').value,jumlah:+$('mJumlah').value||0,deposit:$('mDep').value,catatan:$('mCatatan').value.trim(),emelResit:$('mResit').checked};
+  if(!body.nama)return toast('Isi nama tetamu');if(!body.cin||!body.cout||body.cout<=body.cin)return toast('Semak tarikh check-in dan check-out');if(!body.bilik.length)return toast('Pilih bilik');
+  if(body.emelResit&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.emel))return toast('Isi emel tetamu untuk hantar resit');
+  const hantar=async paksa=>{sv.disabled=true;sv.textContent='Menyimpan...';
+    try{const r=await api(Object.assign({},body,{paksa:!!paksa}));
+      if(!r.ok&&r.bertindih){sv.disabled=false;sv.textContent='Simpan tempahan';if(await sahkan(r.err+' Simpan juga?'))return hantar(true);return}
+      if(!r.ok)throw new Error(r.err);
+      toast(['Tempahan '+r.id+' disimpan'].concat(r.hasil||[]).join(' · '));TAB='datang';await muat()}
+    catch(err){toast('Gagal: '+err.message);sv.disabled=false;sv.textContent='Simpan tempahan'}};
+  hantar(false);
+});
 addEventListener('beforeunload',e=>{if(ubah){e.preventDefault();e.returnValue=''}});
 document.addEventListener('change',e=>{if(e.target.matches('select[data-row]'))tukar(e.target)});
 document.addEventListener('click',async e=>{
