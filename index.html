@@ -121,6 +121,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .rcard.full{opacity:.55}
 .rcard.full .pick{border-color:var(--line);cursor:not-allowed}
 [hidden]{display:none!important}
+.addb{min-height:44px;min-width:104px;border-radius:12px;border:2px solid var(--forest);background:transparent;color:var(--ink);font-weight:800;cursor:pointer;padding:8px 14px}
+.room.on .addb{background:var(--forest);color:#fff}
 .rooms2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .room.on{border-color:var(--forest);background:var(--soft)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -146,7 +148,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 
 <section>
 <h2>Tambahan</h2>
-<p class="sub">Harga semalam setiap unit.</p>
+<p class="sub">Satu bagi setiap tempahan. Harga semalam.</p>
 <div class="list" id="adds"></div>
 <h3 style="font-size:17px;margin:18px 0 4px">Aktiviti</h3>
 <p class="sub">Tanda yang anda berminat. Harga dan masa akan disahkan oleh kami di WhatsApp.</p>
@@ -242,7 +244,7 @@ const rm=n=>'RM'+n.toLocaleString('en-MY');
 const step=(k,i,name)=>`<div class="step"><button type="button" data-k="${k}" data-i="${i}" data-d="-1" aria-label="Kurang ${name}">−</button><output id="${k}o${i}">0</output><button type="button" data-k="${k}" data-i="${i}" data-d="1" aria-label="Tambah ${name}">+</button></div>`;
 $('gal').innerHTML=GAL.map(g=>`<figure><img src="img/${g[0]}.jpg" alt="${g[1]}" loading="lazy"><figcaption>${g[1]}<span>${g[2]}</span></figcaption></figure>`).join('');
 $('rooms').innerHTML=ROOMS.map((r,i)=>`<div class="rcard" id="r${i}"><div class="ph">${r[8].map((p,k)=>`<img src="img/bilik-${p}.jpg" alt="Bilik ${r[0]}${k?' gambar '+(k+1):''}" loading="lazy">`).join('')}</div><div class="rb"><h3>${r[0]}</h3><div class="meta"><span class="price">${rm(r[1])}</span> semalam · ${r[2]}${r[8].length>1?' · leret untuk gambar lain':''}</div><details><summary>Lihat butiran bilik</summary><ul><li>${r[4]}</li><li>Sarapan untuk ${r[5]} orang</li><li>Aircond dan kipas, bilik air, TV Njoi</li><li>${r[6]?'Sofa, meja':'Meja'} dan kerusi, kettle, seterika</li>${r[7]?'<li>Beranda luar</li>':''}</ul></details><button type="button" class="pick" data-room="${i}" aria-pressed="false">Pilih bilik ni</button></div></div>`).join('');
-$('adds').innerHTML=ADDS.map((a,i)=>`<div class="room" id="a${i}"><div class="top"><div><h3 style="font-size:16px">${a[0]}</h3><div class="meta">${rm(a[1])} semalam</div></div>${step('a',i,a[0])}</div></div>`).join('');
+$('adds').innerHTML=ADDS.map((a,i)=>`<div class="room" id="a${i}"><div class="top"><div><h3 style="font-size:16px">${a[0]}</h3><div class="meta">${rm(a[1])} semalam</div></div><button type="button" class="addb" data-add="${i}" aria-pressed="false">Tambah</button></div></div>`).join('');
 $('acts').innerHTML=ACTS.map((a,i)=>`<label class="chk"><input type="checkbox" id="act${i}"><div>${a[0]}<span>${a[1]}</span></div></label>`).join('');
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=ymd(new Date());$('cin').min=today;$('cout').min=today;
@@ -309,7 +311,7 @@ function calc(){
   $('cap').hidden=!(cap&&pax>cap);$('cap').textContent=`Bilangan tetamu (${pax}) melebihi kapasiti maksimum bilik dipilih (${cap} pax). Sila pilih bilik tambahan.`;
   return {n,total,dep};
 }
-document.addEventListener('click',e=>{const p=e.target.closest('button[data-room]');if(p){const i=+p.dataset.room;q.r[i]=q.r[i]?0:1;$('r'+i).classList.toggle('on',!!q.r[i]);p.setAttribute('aria-pressed',!!q.r[i]);p.textContent=q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni';calc();return}const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;q[k][i]=Math.max(0,Math.min(9,q[k][i]+ +b.dataset.d));$(k+'o'+i).textContent=q[k][i];$(k+i).classList.toggle('on',q[k][i]>0);calc()});
+document.addEventListener('click',e=>{const ad=e.target.closest('button[data-add]');if(ad){const i=+ad.dataset.add;q.a[i]=q.a[i]?0:1;$('a'+i).classList.toggle('on',!!q.a[i]);ad.setAttribute('aria-pressed',!!q.a[i]);ad.textContent=q.a[i]?'✓ Dipilih':'Tambah';calc();return}const p=e.target.closest('button[data-room]');if(p){const i=+p.dataset.room;q.r[i]=q.r[i]?0:1;$('r'+i).classList.toggle('on',!!q.r[i]);p.setAttribute('aria-pressed',!!q.r[i]);p.textContent=q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni';calc();return}const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;q[k][i]=Math.max(0,Math.min(9,q[k][i]+ +b.dataset.d));$(k+'o'+i).textContent=q[k][i];$(k+i).classList.toggle('on',q[k][i]>0);calc()});
 ['cin','cout','dewasa','kanak','kereta'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='cin'&&$('cin').value)$('cout').min=$('cin').value;calc();if(id==='cin'||id==='cout'){const v=$(id).value;if(v){cY=+v.slice(0,4);cM=+v.slice(5,7)-1}lukisKal()}}));
 $('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b&&!b.disabled)pilihHari(b.dataset.day)});
 $('calPrev').addEventListener('click',()=>{if(--cM<0){cM=11;cY--}lukisKal()});
@@ -324,14 +326,14 @@ $('send').addEventListener('click',e=>{
   $('msg').hidden=true;
   const v=id=>$(id).value.trim();
   const rooms=q.r.map((c,i)=>c?`• ${ROOMS[i][0]} (${ROOMS[i][2]}) = ${rm(ROOMS[i][1]*n)}`:'').filter(Boolean);
-  const adds=q.a.map((c,i)=>c?`• ${ADDS[i][0]} x${c} = ${rm(c*ADDS[i][1]*n)}`:'').filter(Boolean);
+  const adds=q.a.map((c,i)=>c?`• ${ADDS[i][0]} = ${rm(ADDS[i][1]*n)}`:'').filter(Boolean);
   const acts=ACTS.filter((a,i)=>$('act'+i).checked).map(a=>`• ${a[0]}`);
   const t=['*TEMPAHAN CHALET ATUK DOLAH*','',`Nama: ${v('nama')}`,`Telefon: ${v('tel')}`,...(v('emel')?[`Emel: ${v('emel')}`]:[]),...(v('alamat')?[`Alamat: ${v('alamat')}`]:[]),'',
     `Check-in: ${fmt($('cin').value)} (2pm)`,`Check-out: ${fmt($('cout').value)} (12pm)`,`Malam: ${n}`,`Dewasa: ${num('dewasa')} | Kanak-kanak: ${num('kanak')} | Kenderaan: ${num('kereta')}`,'',
     '*Bilik*',...rooms,...(adds.length?['','*Tambahan*',...adds]:[]),'',`*Jumlah: ${rm(total)}*`,`*Deposit 50%: ${rm(dep)}*`,
     ...(acts.length?['','*Berminat aktiviti (harga belum termasuk)*',...acts]:[]),...(v('nota')?['',`Catatan: ${v('nota')}`]:[]),'','Saya setuju dengan peraturan chalet. Saya akan bayar deposit melalui QR DuitNow dan hantar resit di sini.'];
   const txt=t.join('\n');
-  if(txt!==lastSent&&REKOD.startsWith('https://')){lastSent=txt;const body=JSON.stringify({nama:v('nama'),tel:v('tel'),emel:v('emel'),alamat:v('alamat'),cin:$('cin').value,cout:$('cout').value,malam:n,dewasa:num('dewasa'),kanak:num('kanak'),kereta:num('kereta'),bilik:q.r.map((c,i)=>c?ROOMS[i][0]:'').filter(Boolean).join(', '),tambahan:q.a.map((c,i)=>c?`${ADDS[i][0]} x${c}`:'').filter(Boolean).join(', '),aktiviti:ACTS.filter((a,i)=>$('act'+i).checked).map(a=>a[0]).join(', '),jumlah:total,nota:v('nota'),hp:$('hp').value});try{navigator.sendBeacon(REKOD,new Blob([body],{type:'text/plain'}))}catch(err){}}$('msgbox').value=txt;$('send').href=`https://wa.me/${WA}?text=`+encodeURIComponent(txt);
+  if(txt!==lastSent&&REKOD.startsWith('https://')){lastSent=txt;const body=JSON.stringify({nama:v('nama'),tel:v('tel'),emel:v('emel'),alamat:v('alamat'),cin:$('cin').value,cout:$('cout').value,malam:n,dewasa:num('dewasa'),kanak:num('kanak'),kereta:num('kereta'),bilik:q.r.map((c,i)=>c?ROOMS[i][0]:'').filter(Boolean).join(', '),tambahan:q.a.map((c,i)=>c?ADDS[i][0]:'').filter(Boolean).join(', '),aktiviti:ACTS.filter((a,i)=>$('act'+i).checked).map(a=>a[0]).join(', '),jumlah:total,nota:v('nota'),hp:$('hp').value});try{navigator.sendBeacon(REKOD,new Blob([body],{type:'text/plain'}))}catch(err){}}$('msgbox').value=txt;$('send').href=`https://wa.me/${WA}?text=`+encodeURIComponent(txt);
   $('done').hidden=false;setTimeout(()=>$('done').scrollIntoView({behavior:'smooth'}),300);
 });
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('msgbox').value);b.textContent='✓ Mesej disalin'}catch(e){$('msgbox').select();b.textContent='Tekan lama pada kotak di bawah untuk salin'}});
