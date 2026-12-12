@@ -234,6 +234,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 <li>Air mineral, minuman sejuk, makanan ringan dan arang dijual di mini office chalet.</li>
 <li>Boleh bawa biskut atau roti untuk beri ikan makan.</li>
 <li>Deposit 50% diperlukan sebagai pengesahan tempahan.</li>
+<li>Baki dijelaskan selewat-lewatnya 14 hari sebelum check-in. Jika menempah dalam tempoh 14 hari sebelum check-in, baki dijelaskan semasa check-in.</li>
 </ul>
 <label class="chk" style="margin-top:16px"><input type="checkbox" id="setuju">Saya telah baca dan setuju dengan peraturan di atas.</label>
 </section>
@@ -244,7 +245,16 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 </style>
 <section class="done" id="done" hidden>
 <h2>Terima kasih! Langkah seterusnya</h2>
-<p>Tempahan anda dibuka di WhatsApp. Selepas tekan hantar di WhatsApp, bayar deposit <b id="dep2"></b> dengan imbas QR DuitNow di bawah (atas nama chalet atuk dolah), kemudian kongsi resit dalam chat yang sama. Tekan lama pada QR untuk simpan gambar.</p>
+<style>
+.refbox{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px;margin:12px 0}
+.refbox b{font-size:20px;letter-spacing:.03em}.refbox small{display:block;color:var(--mute);font-size:13px}
+.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
+.pay div{border:1px solid var(--line);border-radius:12px;padding:10px}.pay span{display:block;font-size:13px;color:var(--mute)}.pay b{font-size:18px}
+</style>
+<p style="margin-top:0">Tempahan anda dibuka di WhatsApp. Tekan hantar di WhatsApp, kemudian bayar deposit dengan imbas QR DuitNow di bawah (atas nama chalet atuk dolah) dan kongsi resit dalam chat yang sama.</p>
+<div class="refbox"><div><small>No. rujukan, tulis di ruang rujukan semasa bayar</small><b id="refTxt"></b></div><button type="button" id="refCopy" class="addb">Salin</button></div>
+<div class="pay"><div><span>Bayar sekarang (deposit)</span><b id="dep2"></b></div><div><span id="bakiLbl">Baki</span><b id="baki2"></b></div></div>
+<p style="font-size:14px;color:var(--mute)">Tekan lama pada QR untuk simpan gambar, kemudian imbas dari galeri dalam app bank atau e-wallet.</p>
 <img class="qr" src="img/qr-duitnow.jpg" alt="QR DuitNow Chalet Atuk Dolah">
 <p style="font-weight:600;margin-bottom:6px">WhatsApp tak terbuka?</p><p style="color:var(--mute);font-size:14px;margin-top:0">Tekan butang di bawah untuk salin mesej tempahan, kemudian tampal dan hantar ke WhatsApp 017-435 7289.</p><button type="button" id="copy" class="pick" style="margin-top:0">Salin mesej tempahan</button><textarea id="msgbox" rows="8" readonly style="margin-top:10px;font-size:14px"></textarea>
 </section>
@@ -300,6 +310,10 @@ const today=ymd(new Date());$('cin').min=today;$('cout').min=today;
 const fmt=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 const HARI=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'],BLN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
 const cantik=s=>{const d=new Date(s+'T00:00');return `${HARI[d.getDay()]} ${d.getDate()} ${BLN[d.getMonth()]}`};
+const BAKI_HARI=14;
+const tarikhBaki=ci=>{if(!ci)return null;const d=new Date(ci+'T00:00');d.setDate(d.getDate()-BAKI_HARI);const s2=ymd(d);return s2>today?s2:null};
+const buatRef=()=>{const d=new Date(),c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<3;i++)r+=c[Math.floor(Math.random()*c.length)];return `AD-${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${r}`};
+let REF='',kunciRef='';
 const telOK=t=>{const d=String(t).replace(/\D/g,'');return /^(01\d{8,9}|601\d{8,9}|0[3-9]\d{7,8}|60[3-9]\d{7,8})$/.test(d)};
 function nights(){const a=$('cin').value,b=$('cout').value;if(!a||!b)return 0;const n=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);return n>0?n:0}
 const num=id=>Math.max(0,parseInt($(id).value)||0);
@@ -409,17 +423,22 @@ $('send').addEventListener('click',e=>{
     if(ns.f){const f=$(ns.f);if(ns.f!=='setuju')f.classList.add('err');if(ns.f==='tel'&&f.value.trim())$('telHint').hidden=false;setTimeout(()=>f.focus({preventScroll:true}),450)}return}
   $('msg').hidden=true;
   const v=id=>$(id).value.trim();
+  const sig=JSON.stringify([v('nama'),v('tel'),$('cin').value,$('cout').value,q.r,q.a]);
+  if(!REF||sig!==kunciRef){REF=buatRef();kunciRef=sig}
   const rooms=q.r.map((c,i)=>c?`• ${ROOMS[i][0]} (${ROOMS[i][2]}) = ${rm(ROOMS[i][1]*n)}`:'').filter(Boolean);
   const adds=q.a.map((c,i)=>c?`• ${ADDS[i][0]} = ${rm(ADDS[i][1]*n)}`:'').filter(Boolean);
   const acts=ACTS.filter((a,i)=>$('act'+i).checked).map(a=>`• ${a[0]}`);
-  const t=['*TEMPAHAN CHALET ATUK DOLAH*','',`Nama: ${v('nama')}`,`Telefon: ${v('tel')}`,...(v('emel')?[`Emel: ${v('emel')}`]:[]),...(v('alamat')?[`Alamat: ${v('alamat')}`]:[]),'',
+  const tb=tarikhBaki($('cin').value),baki=total-dep;
+  const t=['*TEMPAHAN CHALET ATUK DOLAH*',`No. rujukan: ${REF||'-'}`,'',`Nama: ${v('nama')}`,`Telefon: ${v('tel')}`,...(v('emel')?[`Emel: ${v('emel')}`]:[]),...(v('alamat')?[`Alamat: ${v('alamat')}`]:[]),'',
     `Check-in: ${fmt($('cin').value)} (2pm)`,`Check-out: ${fmt($('cout').value)} (12pm)`,`Malam: ${n}`,`Dewasa: ${num('dewasa')} | Kanak-kanak: ${num('kanak')} | Kenderaan: ${num('kereta')}`,'',
-    '*Bilik*',...rooms,...(adds.length?['','*Tambahan*',...adds]:[]),'',`*Jumlah: ${rm(total)}*`,`*Deposit 50%: ${rm(dep)}*`,
+    '*Bilik*',...rooms,...(adds.length?['','*Tambahan*',...adds]:[]),'',`*Jumlah: ${rm(total)}*`,`*Deposit 50%: ${rm(dep)}*`,`Baki ${rm(baki)}: ${tb?'sebelum '+fmt(tb):'semasa check-in'}`,
     ...(acts.length?['','*Berminat aktiviti (harga belum termasuk)*',...acts]:[]),...(v('nota')?['',`Catatan: ${v('nota')}`]:[]),'','Saya setuju dengan peraturan chalet. Saya akan bayar deposit melalui QR DuitNow dan hantar resit di sini.'];
   const txt=t.join('\n');
-  if(txt!==lastSent&&REKOD.startsWith('https://')){lastSent=txt;const body=JSON.stringify({nama:v('nama'),tel:v('tel'),emel:v('emel'),alamat:v('alamat'),cin:$('cin').value,cout:$('cout').value,malam:n,dewasa:num('dewasa'),kanak:num('kanak'),kereta:num('kereta'),bilik:q.r.map((c,i)=>c?ROOMS[i][0]:'').filter(Boolean).join(', '),tambahan:q.a.map((c,i)=>c?ADDS[i][0]:'').filter(Boolean).join(', '),aktiviti:ACTS.filter((a,i)=>$('act'+i).checked).map(a=>a[0]).join(', '),jumlah:total,nota:v('nota'),hp:$('hp').value});try{navigator.sendBeacon(REKOD,new Blob([body],{type:'text/plain'}))}catch(err){}}$('msgbox').value=txt;$('send').href=`https://wa.me/${WA}?text=`+encodeURIComponent(txt);
+  if(txt!==lastSent&&REKOD.startsWith('https://')){lastSent=txt;const body=JSON.stringify({nama:v('nama'),tel:v('tel'),emel:v('emel'),alamat:v('alamat'),cin:$('cin').value,cout:$('cout').value,malam:n,dewasa:num('dewasa'),kanak:num('kanak'),kereta:num('kereta'),bilik:q.r.map((c,i)=>c?ROOMS[i][0]:'').filter(Boolean).join(', '),tambahan:q.a.map((c,i)=>c?ADDS[i][0]:'').filter(Boolean).join(', '),aktiviti:ACTS.filter((a,i)=>$('act'+i).checked).map(a=>a[0]).join(', '),jumlah:total,ref:REF,nota:v('nota'),hp:$('hp').value});try{navigator.sendBeacon(REKOD,new Blob([body],{type:'text/plain'}))}catch(err){}}$('msgbox').value=txt;$('send').href=`https://wa.me/${WA}?text=`+encodeURIComponent(txt);
+  $('refTxt').textContent=REF;$('baki2').textContent=rm(baki);$('bakiLbl').textContent=tb?`Baki, sebelum ${fmt(tb)}`:'Baki, semasa check-in';
   $('done').hidden=false;setTimeout(()=>$('done').scrollIntoView({behavior:'smooth'}),300);
 });
+$('refCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(REF);$('refCopy').textContent='✓ Disalin'}catch(e){$('refCopy').textContent=REF}});
 $('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('msgbox').value);b.textContent='✓ Mesej disalin'}catch(e){$('msgbox').select();b.textContent='Tekan lama pada kotak di bawah untuk salin'}});
 pulihDraf();calc();lukisKal();
 }

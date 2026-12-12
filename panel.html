@@ -92,6 +92,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const rm=n=>'RM'+(Number(n)||0).toLocaleString('en-MY');
 const fmt=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:s||'-'};
 const today=(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})();
+const BAKI_HARI=14;
+const akhirBaki=x=>{if(!x.cin)return null;const d=new Date(x.cin+'T00:00');d.setDate(d.getDate()-BAKI_HARI);const s=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return s>String(x.masa||'').split(' ')[0].split('/').reverse().join('-')?s:null};
 const telWA=t=>{let d=String(t).replace(/\D/g,'');if(d.startsWith('0'))d='6'+d;else if(d.startsWith('1'))d='60'+d;return d};
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4500)}
 async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({a:'panel',pin:PIN},body))});return r.json()}
@@ -144,10 +146,11 @@ function render(){
   $('list').innerHTML=L.length?L.map(card).join(''):'<p class="empty">Tiada tempahan dalam senarai ini.</p>';
 }
 function msg(x,jenis){
+  const ab=akhirBaki(x);
   const baki=(Number(x.jumlah)||0)-(x.status==='Selesai bayar'?Number(x.jumlah)||0:Number(x.deposit)||0);
   const T={
-    sah:`Assalamualaikum ${x.nama}, terima kasih! Deposit ${rm(x.deposit)} untuk tempahan ${x.id} di Chalet Atuk Dolah telah kami terima.\n\nCheck-in: ${fmt(x.cin)} (2pm)\nCheck-out: ${fmt(x.cout)} (12pm)\nBilik: ${x.bilik}\nBaki: ${rm(baki)}\n\nBaki boleh dibayar melalui QR DuitNow yang sama sebelum atau semasa check-in.`,
-    baki:`Assalamualaikum ${x.nama}, peringatan mesra untuk tempahan ${x.id} di Chalet Atuk Dolah pada ${fmt(x.cin)}. Baki ${rm(baki)} boleh dibayar melalui QR DuitNow yang sama, dan hantar resit di sini ya. Terima kasih!`,
+    sah:`Assalamualaikum ${x.nama}, terima kasih! Deposit ${rm(x.deposit)} untuk tempahan ${x.id} di Chalet Atuk Dolah telah kami terima.\n\nCheck-in: ${fmt(x.cin)} (2pm)\nCheck-out: ${fmt(x.cout)} (12pm)\nBilik: ${x.bilik}\nBaki: ${rm(baki)}, ${ab?'sebelum '+fmt(ab):'semasa check-in'}\n\nBaki boleh dibayar melalui QR DuitNow yang sama. Tulis ${x.id} di ruang rujukan.`,
+    baki:`Assalamualaikum ${x.nama}, peringatan mesra untuk tempahan ${x.id} di Chalet Atuk Dolah pada ${fmt(x.cin)}. Baki ${rm(baki)} perlu dijelaskan ${ab?'sebelum '+fmt(ab):'semasa check-in'} melalui QR DuitNow yang sama (rujukan ${x.id}), dan hantar resit di sini ya. Terima kasih!`,
     tiba:`Assalamualaikum ${x.nama}, kami tak sabar menyambut anda di Chalet Atuk Dolah!\n\nCheck-in: ${fmt(x.cin)} mulai 2pm\nCheck-out: ${fmt(x.cout)} sebelum 12pm\nBilik: ${x.bilik}\nSarapan: 8.00 hingga 8.30 pagi di beranda\nLokasi: ${MAPS}\n\nJangan lupa bawa biskut atau roti untuk beri ikan makan di sungai. Jumpa nanti!`,
     terima:`Assalamualaikum ${x.nama}, terima kasih kerana menginap di Chalet Atuk Dolah! Semoga seronok bersama keluarga. Kalau sudi, kongsikan pengalaman anda di Google Maps: ${MAPS}\n\nKami nantikan kedatangan anda lagi.`
   };
@@ -161,7 +164,7 @@ function card(x){
 <div class="top"><div><h2>${esc(x.nama)}</h2><div class="meta">${esc(x.id)} · ${esc(x.tel)} · dihantar ${esc(x.masa)}</div></div>${kini?'<span class="today">Sedang menginap</span>':''}</div>
 <div class="dates">${fmt(x.cin)} → ${fmt(x.cout)} · ${esc(x.malam)} malam</div>
 <div><b>${esc(x.bilik)}</b><div class="meta">${esc(x.dewasa)} dewasa, ${esc(x.kanak)} kanak-kanak, ${esc(x.kereta)} kenderaan${x.tambahan?' · '+esc(x.tambahan):''}</div>${x.aktiviti?`<div class="meta">Berminat: ${esc(x.aktiviti)}</div>`:''}${x.catatan?`<div class="meta">Catatan tetamu: ${esc(x.catatan)}</div>`:''}</div>
-<div class="money"><div><span>Jumlah</span><b>${rm(x.jumlah)}</b></div><div><span>Deposit</span><b>${rm(x.deposit)}</b></div><div><span>Baki</span><b>${rm(baki)}</b></div></div>
+<div class="money"><div><span>Jumlah</span><b>${rm(x.jumlah)}</b></div><div><span>Deposit</span><b>${rm(x.deposit)}</b></div><div><span>Baki${baki>0?(akhirBaki(x)?' · sebelum '+fmt(akhirBaki(x)).slice(0,5):' · check-in'):''}</span><b>${rm(baki)}</b></div></div>
 <div class="row"><label class="meta" for="s${x.row}">Status</label><select id="s${x.row}" data-row="${x.row}" data-id="${esc(x.id)}">${STATUS.map(s=>`<option${s===x.status?' selected':''}>${s}</option>`).join('')}</select></div>
 ${x.resit?`<div class="meta">Resit: ${esc(x.resit)}</div>`:''}
 <div class="row">${wa}</div>
