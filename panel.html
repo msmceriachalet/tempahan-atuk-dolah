@@ -68,6 +68,20 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 .calg button.td{border:2px solid var(--acc)}
 .calg button.sel{outline:3px solid var(--forest)}
 .today{background:var(--acc);color:#15251b;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:600px){.kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi span{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.kpi b{font-size:22px;display:block;line-height:1.2}
+.kpi small{font-size:12px;color:var(--mute)}
+.up{color:#2f8a4b!important}.down{color:#d0442c!important}
+.dl{display:grid;gap:8px}
+.dl div.r{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:14px}
+.dl small{color:var(--mute)}
+.dl .wa{flex:none}
+.dl div.r>span{flex:1}
+.dh{font-size:16px;margin:0 0 8px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--forest);border-radius:99px}
 .calg button i.tutup{background:light-dark(#e3e3e3,#3a3a3a);color:var(--mute)}
 .set h2{font-size:18px;margin:0 0 4px}
 .set .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
@@ -118,7 +132,7 @@ const LAMAN=location.href.replace(/panel\.html.*$/,'');
 const linkResit=x=>x.kunci?`${LAMAN}resit.html?r=${encodeURIComponent(x.id)}&k=${encodeURIComponent(x.kunci)}`:'';
 const STATUS=['Baru','Deposit diterima','Selesai bayar','Batal'];
 const $=id=>document.getElementById(id);
-let PIN='',DATA=[],TAB='tindakan';
+let PIN='',DATA=[],TAB='dashboard';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rm=n=>'RM'+(Number(n)||0).toLocaleString('en-MY');
@@ -154,7 +168,7 @@ async function muat(senyap){
 }
 setInterval(()=>{if(PIN&&document.visibilityState==='visible')muat(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(PIN&&document.visibilityState==='visible')muat(true)});
-const TABS=[['kalendar','Kalendar',x=>false],['tindakan','Perlu tindakan',x=>x.status==='Baru'],['datang','Akan datang',x=>(x.status==='Deposit diterima'||x.status==='Selesai bayar')&&x.cout>=today],['hariini','Hari ini',x=>x.status!=='Batal'&&x.cin<=today&&x.cout>=today],['semua','Semua',x=>true],['tetapan','Tetapan',x=>false]];
+const TABS=[['dashboard','Dashboard',x=>false],['kalendar','Kalendar',x=>false],['tindakan','Perlu tindakan',x=>x.status==='Baru'],['datang','Akan datang',x=>(x.status==='Deposit diterima'||x.status==='Selesai bayar')&&x.cout>=today],['hariini','Hari ini',x=>x.status!=='Batal'&&x.cin<=today&&x.cout>=today],['semua','Semua',x=>true],['tetapan','Tetapan',x=>false]];
 const BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
 const pad=n=>String(n).padStart(2,'0');
 let kY=new Date().getFullYear(),kM=new Date().getMonth(),kDay=today;
@@ -173,9 +187,10 @@ function kalendar(){
   $('list').innerHTML=h;
 }
 function render(){
-  $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'||t[0]==='tetapan'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
-  $('cari').hidden=TAB==='kalendar'||TAB==='tetapan'||TAB==='manual';$('muat').hidden=TAB==='tetapan'||TAB==='manual';$('tambahT').hidden=TAB==='tetapan'||TAB==='manual';
+  $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'||t[0]==='tetapan'||t[0]==='dashboard'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
+  $('cari').hidden=TAB==='kalendar'||TAB==='tetapan'||TAB==='manual'||TAB==='dashboard';$('muat').hidden=TAB==='tetapan'||TAB==='manual';$('tambahT').hidden=TAB==='tetapan'||TAB==='manual';
   if(TAB==='manual')return borangManual();
+  if(TAB==='dashboard')return dashboard();
   if(TAB==='kalendar')return kalendar();
   if(TAB==='tetapan')return tetapan();
   const f=TABS.find(t=>t[0]===TAB)[2],q=$('cari').value.trim().toLowerCase();
@@ -223,10 +238,60 @@ async function tukar(sel,paksa){
   }catch(e){sel.value=x.status;toast('Gagal: '+e.message)}finally{sel.disabled=false}
 }
 function sahkan(teks){return new Promise(res=>{const d=document.createElement('div');d.className='toast';d.style.bottom='auto';d.style.top='30%';d.innerHTML=`<p style="margin-top:0">${esc(teks)}</p><div class="row"><button class="btn" type="button" data-y="1">Ya, teruskan</button><button class="btn" type="button" data-y="0" style="background:#555">Batal</button></div>`;document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(!b)return;d.remove();res(b.dataset.y==='1')})})}
+// ---------- Dashboard ----------
+const SAH=x=>x.status==='Deposit diterima'||x.status==='Selesai bayar';
+const bakiX=x=>(Number(x.jumlah)||0)-(x.status==='Selesai bayar'?Number(x.jumlah)||0:x.status==='Baru'?0:Number(x.deposit)||0);
+const ymdD=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const masaD=m=>{const r=/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/.exec(m||'');return r?new Date(+r[3],+r[2]-1,+r[1],+r[4],+r[5]):null};
+function malamBulan(x,ym){const [y,m]=ym.split('-').map(Number),a=`${ym}-01`,b=ymdD(new Date(y,m,1));const s2=x.cin>a?x.cin:a,e=x.cout<b?x.cout:b;return s2<e?Math.round((new Date(e+'T00:00')-new Date(s2+'T00:00'))/864e5):0}
+function statBulan(ym){const L=DATA.filter(x=>SAH(x)&&x.cin.slice(0,7)===ym);const unit=x=>String(x.bilik).split(',').filter(t=>t.trim()).length;
+  const malamBilik=DATA.filter(SAH).reduce((s2,x)=>s2+malamBulan(x,ym)*unit(x),0);
+  return {pend:L.reduce((s2,x)=>s2+(Number(x.jumlah)||0),0),bil:L.length,malam:L.reduce((s2,x)=>s2+(Number(x.malam)||0),0),malamBilik}}
+const ymAdd=(ym,n)=>{const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+const BLN3=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+function dashboard(){
+  const ym=today.slice(0,7),lalu=ymAdd(ym,-1),[y,m]=ym.split('-').map(Number),hari=new Date(y,m,0).getDate();
+  const nBilik=TS?TS.bilik.filter(b=>b.aktif!==false).length:7;
+  const A=statBulan(ym),B=statBulan(lalu),occ=nBilik?Math.round(A.malamBilik/(nBilik*hari)*100):0;
+  const beza=(a,b)=>b?Math.round((a-b)/b*100):null;
+  const kp=(lbl,val,a,b)=>{const d=beza(a,b);return `<div><span>${lbl}</span><b>${val}</b><small class="${d==null?'':d>=0?'up':'down'}">${d==null?'bulan lepas: tiada':`${d>=0?'▲':'▼'} ${Math.abs(d)}% berbanding bulan lepas`}</small></div>`};
+  const aktif=DATA.filter(x=>x.status!=='Batal');
+  const masuk=aktif.filter(x=>x.cin===today),keluar=aktif.filter(x=>x.cout===today),inap=aktif.filter(x=>x.cin<today&&today<x.cout);
+  const kutip=masuk.reduce((s2,x)=>s2+(x.status==='Baru'?Number(x.jumlah)||0:bakiX(x)),0);
+  const baris=(x,info)=>`<div class="r"><span><b>${esc(x.nama)}</b> · ${esc(x.bilik)}<br><small>${esc(x.id)} · ${info}</small></span><a class="wa" href="https://wa.me/${telWA(x.tel)}" target="_blank" rel="noopener">WhatsApp</a></div>`;
+  const senarai=(L,f)=>L.length?L.map(f).join(''):'<p class="meta" style="margin:0">Tiada</p>';
+  // carta 6 bulan: 3 lepas, bulan ini, 2 akan datang
+  const bulan=[-3,-2,-1,0,1,2].map(n=>ymAdd(ym,n)),st=bulan.map(statBulan),mx=Math.max(1,...st.map(x=>x.pend));
+  const W=320,H=150,bw=36,gap=(W-bw*6)/7;
+  const svg=`<svg viewBox="0 0 ${W} ${H+34}" width="100%" role="img" aria-label="Pendapatan 6 bulan">${st.map((x,i)=>{const h=Math.round(x.pend/mx*(H-24)),X=gap+i*(bw+gap),Y=H-h,kini=bulan[i]===ym,depan=bulan[i]>ym;
+    return `<rect x="${X}" y="${Y}" width="${bw}" height="${Math.max(h,1)}" rx="5" fill="${kini?'#24502f':depan?'#9cc5a5':'#5f8f6a'}"/><text x="${X+bw/2}" y="${Y-6}" text-anchor="middle" font-size="10" fill="currentColor">${x.pend?'RM'+(x.pend>=1000?(x.pend/1000).toFixed(1)+'k':x.pend):''}</text><text x="${X+bw/2}" y="${H+14}" text-anchor="middle" font-size="11" fill="currentColor" font-weight="${kini?700:400}">${BLN3[+bulan[i].slice(5)-1]}</text><text x="${X+bw/2}" y="${H+28}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${x.bil} tmp</text>`}).join('')}</svg>`;
+  // perlu perhatian
+  const lama=Date.now()-864e5;
+  const belumBayar=DATA.filter(x=>x.status==='Baru'&&x.cout>=today&&(masaD(x.masa)||new Date())<lama);
+  const tertunggak=DATA.filter(x=>x.status==='Deposit diterima'&&x.cout<today&&bakiX(x)>0);
+  const dekatBaru=DATA.filter(x=>x.status==='Baru'&&x.cin>=today&&x.cin<=ymdD(new Date(Date.now()+7*864e5)));
+  // bilik tahun ini
+  const thn=today.slice(0,4),kira={};(TS?TS.bilik.map(b=>b.nama):[]).forEach(n=>kira[n]=0);
+  DATA.filter(x=>SAH(x)&&x.cin.slice(0,4)===thn).forEach(x=>String(x.bilik).split(',').map(t=>t.trim()).filter(Boolean).forEach(n=>kira[n]=(kira[n]||0)+(Number(x.malam)||0)));
+  const ks=Object.entries(kira).sort((a,b)=>b[1]-a[1]),kmx=Math.max(1,...ks.map(k=>k[1]));
+  $('list').innerHTML=`
+<div class="box"><h2 class="dh">Hari ini · ${fmt(today)}</h2><div class="kpi"><div><span>Check-in</span><b>${masuk.length}</b></div><div><span>Check-out</span><b>${keluar.length}</b></div><div><span>Sedang menginap</span><b>${inap.length}</b></div><div><span>Baki dikutip hari ini</span><b>${rm(kutip)}</b></div></div>
+${masuk.length?`<h3 class="dh" style="margin-top:14px">Check-in hari ini</h3><div class="dl">${senarai(masuk,x=>baris(x,`${x.status} · kutip ${rm(x.status==='Baru'?x.jumlah:bakiX(x))} + deposit keselamatan ${rm(DK()*unit(x))}`))}</div>`:''}
+${keluar.length?`<h3 class="dh" style="margin-top:14px">Check-out hari ini</h3><div class="dl">${senarai(keluar,x=>baris(x,`pulangkan deposit keselamatan ${rm(DK()*unit(x))} selepas semak bilik`))}</div>`:''}</div>
+<div><h2 class="dh">Bulan ini · ${BULAN[m-1]} ${y}</h2><div class="kpi">${kp('Pendapatan',rm(A.pend),A.pend,B.pend)}${kp('Tempahan',A.bil,A.bil,B.bil)}${kp('Malam',A.malam,A.malam,B.malam)}<div><span>Bilik terisi</span><b>${occ}%</b><small>${A.malamBilik} daripada ${nBilik*hari} malam-bilik</small></div></div><p class="meta" style="margin:6px 0 0">Tempahan disahkan sahaja, ikut bulan check-in.</p></div>
+<div class="box"><h2 class="dh">Pendapatan 6 bulan</h2>${svg}<p class="meta" style="margin:4px 0 0">Hijau gelap = bulan ini. Hijau cerah = tempahan akan datang yang sudah disahkan.</p></div>
+<div class="box"><h2 class="dh">Perlu perhatian</h2><div class="dl">
+${belumBayar.length?`<p class="meta" style="margin:0"><b>Belum bayar deposit lebih 24 jam (${belumBayar.length})</b></p>${belumBayar.map(x=>baris(x,`${fmt(x.cin)} · deposit ${rm(x.deposit)}`)).join('')}`:''}
+${dekatBaru.length?`<p class="meta" style="margin:0"><b>Check-in dalam 7 hari tapi belum bayar (${dekatBaru.length})</b></p>${dekatBaru.map(x=>baris(x,`check-in ${fmt(x.cin)}`)).join('')}`:''}
+${tertunggak.length?`<p class="meta" style="margin:0"><b>Sudah check-out, status belum "Selesai bayar" (${tertunggak.length})</b></p>${tertunggak.map(x=>baris(x,`baki ${rm(bakiX(x))} · keluar ${fmt(x.cout)}`)).join('')}`:''}
+${belumBayar.length+dekatBaru.length+tertunggak.length?'':'<p class="meta" style="margin:0">Semua beres. Tiada yang perlu tindakan.</p>'}</div></div>
+<div class="box"><h2 class="dh">Bilik paling laku · ${thn}</h2><p class="meta" style="margin:0 0 8px">Jumlah malam ditempah (disahkan).</p>${ks.map(([n,v])=>`<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b style="font-size:14px">${esc(n)}</b><span class="meta">${v} malam</span></div><div class="bar"><i style="width:${Math.round(v/kmx*100)}%"></i></div></div>`).join('')||'<p class="meta">Belum ada data</p>'}</div>`;
+}
+
 // ---------- Tetapan ----------
 const HARIP=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
 let TE=null,ubah=false;
-async function muatTetapan(){try{const r=await api({op:'tetapan'});if(r.ok){TS=r.t;TSA=JSON.stringify(r.t);if(TAB==='kalendar')render()}}catch(e){}}
+async function muatTetapan(){try{const r=await api({op:'tetapan'});if(r.ok){TS=r.t;TSA=JSON.stringify(r.t);if(TAB==='kalendar'||TAB==='dashboard')render()}}catch(e){}}
 const val=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 function setv(o,p,v){const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v}
 const tx=(p,lbl,type,extra)=>`<label>${lbl}<input type="${type||'text'}" data-f="${p}" value="${esc(val(TE,p))}" ${type==='number'?'inputmode="numeric" min="0"':''} ${extra||''}></label>`;
