@@ -84,6 +84,8 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 {
 const API='https://script.google.com/macros/s/AKfycbzDmK4JZbQNlkmj6RmjeU3qqttM1enHYiu6bUQjdnzxZsjkUgP4Ey8OL6HUcdjUENq7/exec';
 const MAPS='https://maps.app.goo.gl/wkQLtobiaoTgbVTG6';
+const LAMAN=location.href.replace(/panel\.html.*$/,'');
+const linkResit=x=>x.kunci?`${LAMAN}resit.html?r=${encodeURIComponent(x.id)}&k=${encodeURIComponent(x.kunci)}`:'';
 const STATUS=['Baru','Deposit diterima','Selesai bayar','Batal'];
 const $=id=>document.getElementById(id);
 let PIN='',DATA=[],TAB='tindakan';
@@ -150,8 +152,10 @@ function render(){
 function msg(x,jenis){
   const ab=akhirBaki(x);
   const baki=(Number(x.jumlah)||0)-(x.status==='Selesai bayar'?Number(x.jumlah)||0:Number(x.deposit)||0);
+  const lr=linkResit(x);
   const T={
-    sah:`Assalamualaikum ${x.nama}, terima kasih! Deposit ${rm(x.deposit)} untuk tempahan ${x.id} di Chalet Atuk Dolah telah kami terima.\n\nCheck-in: ${fmt(x.cin)} (2pm)\nCheck-out: ${fmt(x.cout)} (12pm)\nBilik: ${x.bilik}\nBaki: ${rm(baki)}, ${ab?'sebelum '+fmt(ab):'semasa check-in'}\nDeposit keselamatan: ${rm(DEP_KESELAMATAN*unit(x))} tunai semasa check-in (dipulangkan semasa check-out)`,
+    sah:`Assalamualaikum ${x.nama}, terima kasih! Deposit ${rm(x.deposit)} untuk tempahan ${x.id} di Chalet Atuk Dolah telah kami terima.\n\nCheck-in: ${fmt(x.cin)} (2pm)\nCheck-out: ${fmt(x.cout)} (12pm)\nBilik: ${x.bilik}\nBaki: ${rm(baki)}, ${ab?'sebelum '+fmt(ab):'semasa check-in'}\nDeposit keselamatan: ${rm(DEP_KESELAMATAN*unit(x))} tunai semasa check-in (dipulangkan semasa check-out)${lr?`\n\nResit anda: ${lr}`:''}`,
+    resit:`Assalamualaikum ${x.nama}, ini ${x.status==='Selesai bayar'?'resit bayaran penuh':x.status==='Deposit diterima'?'resit deposit':'invois'} untuk tempahan ${x.id} di Chalet Atuk Dolah:\n${lr}\n\nTerima kasih!`,
     baki:`Assalamualaikum ${x.nama}, peringatan mesra untuk tempahan ${x.id} di Chalet Atuk Dolah pada ${fmt(x.cin)}. Baki ${rm(baki)} perlu dijelaskan ${ab?'sebelum '+fmt(ab):'semasa check-in'} melalui QR DuitNow yang sama (rujukan ${x.id}), dan hantar resit di sini ya. Terima kasih!`,
     tiba:`Assalamualaikum ${x.nama}, kami tak sabar menyambut anda di Chalet Atuk Dolah!\n\nCheck-in: ${fmt(x.cin)} mulai 2pm\nCheck-out: ${fmt(x.cout)} sebelum 12pm\nBilik: ${x.bilik}\nBaki: ${rm(baki)} + deposit keselamatan ${rm(DEP_KESELAMATAN*unit(x))} (tunai, dipulangkan semasa check-out)\nSarapan: 8.00 hingga 8.30 pagi di beranda\nLokasi: ${MAPS}\n\nJangan lupa bawa biskut atau roti untuk beri ikan makan di sungai. Jumpa nanti!`,
     terima:`Assalamualaikum ${x.nama}, terima kasih kerana menginap di Chalet Atuk Dolah! Semoga seronok bersama keluarga. Kalau sudi, kongsikan pengalaman anda di Google Maps: ${MAPS}\n\nKami nantikan kedatangan anda lagi.`
@@ -161,7 +165,7 @@ function msg(x,jenis){
 function card(x){
   const baki=(Number(x.jumlah)||0)-(x.status==='Selesai bayar'?Number(x.jumlah)||0:Number(x.deposit)||0);
   const kini=x.status!=='Batal'&&x.cin<=today&&x.cout>=today;
-  const wa=[['sah','Sahkan deposit'],['baki','Peringatan baki'],['tiba','Info ketibaan'],['terima','Terima kasih']].map(w=>`<a class="wa" href="${esc(msg(x,w[0]))}" target="_blank" rel="noopener">${w[1]}</a>`).join('');
+  const wa=[['sah','Sahkan deposit'],...(x.kunci?[['resit',x.status==='Baru'?'Hantar invois':'Hantar resit']]:[]),['baki','Peringatan baki'],['tiba','Info ketibaan'],['terima','Terima kasih']].map(w=>`<a class="wa" href="${esc(msg(x,w[0]))}" target="_blank" rel="noopener">${w[1]}</a>`).join('');
   return `<article class="card" data-s="${esc(x.status)}">
 <div class="top"><div><h2>${esc(x.nama)}</h2><div class="meta">${esc(x.id)} · ${esc(x.tel)} · dihantar ${esc(x.masa)}</div></div>${kini?'<span class="today">Sedang menginap</span>':''}</div>
 <div class="dates">${fmt(x.cin)} → ${fmt(x.cout)} · ${esc(x.malam)} malam</div>

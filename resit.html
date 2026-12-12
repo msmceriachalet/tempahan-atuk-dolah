@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Resit · Chalet Atuk Dolah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4e6;--card:#fff;--ink:#15251b;--mute:#56685c;--line:#d5e2d3;--forest:#24502f;--soft:#dcecd6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:620px;margin:24px auto;padding:0 16px 40px}
+.doc{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.hd{background:var(--forest);color:#fff;padding:22px;display:flex;gap:14px;align-items:center}
+.hd img{width:64px;height:64px;border-radius:50%;background:#fff;padding:3px;object-fit:contain}
+.hd h1{font-family:Cinzel,serif;font-size:22px;margin:0}
+.hd p{margin:2px 0 0;opacity:.9;font-size:14px}
+.bd{padding:22px}
+.tag{display:inline-block;border-radius:99px;padding:4px 12px;font-weight:800;font-size:13px;background:var(--soft);color:var(--forest)}
+.tag.baru{background:#fbeccc;color:#7a4b00}.tag.batal{background:#f3dcd7;color:#8a2b17}
+h2{font-size:24px;margin:10px 0 2px}
+.meta{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+td{padding:9px 0;border-bottom:1px solid #e8efe6;vertical-align:top}
+td:last-child{text-align:right;font-weight:600}
+.tot td{font-size:18px;font-weight:800;border-bottom:0}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;text-align:center}
+.sum div{background:var(--soft);border-radius:12px;padding:10px 6px}.sum span{display:block;font-size:12px;color:var(--mute)}.sum b{font-size:17px}
+.qr{text-align:center;margin-top:18px}.qr img{width:min(100%,240px);border-radius:12px}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+.act{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.act button,.act a{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;padding:10px 16px;cursor:pointer;text-decoration:none}
+.empty{text-align:center;padding:40px 20px;color:var(--mute)}
+@media print{body{background:#fff}main{margin:0;max-width:none}.act{display:none}.doc{border:0}}
+</style>
+</head>
+<body>
+<main>
+<div class="doc">
+<div class="hd"><img src="img/logo.jpg" alt="Logo Chalet Atuk Dolah"><div><h1>Chalet Atuk Dolah</h1><p>Tenang · Alam · Damai · WhatsApp 017-435 7289</p></div></div>
+<div class="bd" id="bd"><p class="empty">Memuatkan...</p></div>
+</div>
+<div class="act" id="act" hidden><button type="button" id="cetak">Cetak atau simpan PDF</button><a href="https://wa.me/60174357289">WhatsApp kami</a></div>
+</main>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbzDmK4JZbQNlkmj6RmjeU3qqttM1enHYiu6bUQjdnzxZsjkUgP4Ey8OL6HUcdjUENq7/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rm=n=>'RM'+(Number(n)||0).toLocaleString('en-MY');
+const p=new URLSearchParams(location.search);
+const JENIS={'Baru':['Invois','baru','Belum dibayar'],'Deposit diterima':['Resit deposit','','Deposit diterima'],'Selesai bayar':['Resit bayaran penuh','','Dibayar penuh'],'Batal':['Tempahan dibatalkan','batal','Dibatalkan']};
+async function muat(){
+  try{
+    const r=await fetch(`${API}?a=resit&id=${encodeURIComponent(p.get('r')||'')}&k=${encodeURIComponent(p.get('k')||'')}`).then(x=>x.json());
+    if(!r.ok)throw 0;
+    const d=r.d,j=JENIS[d.status]||JENIS['Baru'];
+    const dibayar=d.status==='Selesai bayar'?d.jumlah:d.status==='Deposit diterima'?d.deposit:0;
+    document.title=`${j[0]} ${d.id} · Chalet Atuk Dolah`;
+    $('bd').innerHTML=`<span class="tag ${j[1]}">${j[2]}</span>
+<h2>${j[0]}</h2><div class="meta">No. tempahan <b>${esc(d.id)}</b> · ditempah ${esc(d.tarikh)}</div>
+<table>
+<tr><td>Nama</td><td>${esc(d.nama)}</td></tr>
+<tr><td>Check-in</td><td>${esc(d.cin)}, 2pm</td></tr>
+<tr><td>Check-out</td><td>${esc(d.cout)}, 12pm</td></tr>
+<tr><td>Tetamu</td><td>${d.dewasa} dewasa${d.kanak?`, ${d.kanak} kanak-kanak`:''}</td></tr>
+<tr><td>Bilik</td><td>${esc(d.bilik)}</td></tr>
+${d.tambahan?`<tr><td>Tambahan</td><td>${esc(d.tambahan)}</td></tr>`:''}
+<tr class="tot"><td>Jumlah (${d.malam} malam)</td><td>${rm(d.jumlah)}</td></tr>
+</table>
+<div class="sum">${d.status==='Baru'?`<div><span>Deposit perlu dibayar</span><b>${rm(d.deposit)}</b></div><div><span>Baki, semasa check-in</span><b>${rm(d.jumlah-d.deposit)}</b></div>`:`<div><span>Dibayar</span><b>${rm(dibayar)}</b></div><div><span>Baki, semasa check-in</span><b>${rm(d.jumlah-dibayar)}</b></div>`}<div><span>Deposit keselamatan</span><b>${rm(d.depKeselamatan*d.unit)}</b></div></div>
+${d.status==='Baru'?`<div class="qr"><p style="margin-bottom:8px"><b>Bayar deposit ${rm(d.deposit)}</b> dengan imbas QR DuitNow. Tulis <b>${esc(d.id)}</b> di ruang rujukan.</p><img src="img/qr-duitnow.jpg" alt="QR DuitNow Chalet Atuk Dolah"></div>`:''}
+<p class="note">Deposit keselamatan dibayar tunai semasa check-in dan dipulangkan semasa check-out selepas semakan bilik. Batal 14 hari atau lebih sebelum check-in: boleh tangguh sekali dalam tempoh 6 bulan, atau deposit dipulangkan. Kurang 14 hari: deposit tidak dikembalikan.</p>`;
+    $('act').hidden=false;
+  }catch(e){$('bd').innerHTML='<p class="empty">Resit tidak dijumpai. Sila semak link atau hubungi kami di WhatsApp 017-435 7289.</p>'}
+}
+$('cetak').addEventListener('click',()=>window.print());
+muat();
+}
+</script>
+</body>
+</html>
