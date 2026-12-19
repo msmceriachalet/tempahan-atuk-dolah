@@ -278,11 +278,13 @@ async function tukar(sel,paksa){
   sel.disabled=true;
   try{
     const r=await api({op:'status',row,id,status,paksa:!!paksa});
+    if(!r.ok&&r.keras){sel.disabled=false;sel.value=x.status;await maklum(r.err);return}
     if(!r.ok&&r.bertindih){sel.disabled=false;if(await sahkan(r.err+' Teruskan juga?'))return tukar(sel,true);sel.value=x.status;return}
     if(!r.ok)throw new Error(r.err);
     x.status=status;toast(['Status: '+status].concat(r.hasil||[]).join(' · '));await muat();
   }catch(e){sel.value=x.status;toast('Gagal: '+e.message)}finally{sel.disabled=false}
 }
+function maklum(teks){return new Promise(res=>{const d=document.createElement('div');d.className='toast';d.style.bottom='auto';d.style.top='30%';d.innerHTML=`<p style="margin-top:0"><b>⛔ ${esc(teks)}</b></p><div class="row"><button class="btn" type="button" data-ok="1">OK</button></div>`;document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target.closest('[data-ok]')){d.remove();res()}})})}
 function sahkan(teks){return new Promise(res=>{const d=document.createElement('div');d.className='toast';d.style.bottom='auto';d.style.top='30%';d.innerHTML=`<p style="margin-top:0">${esc(teks)}</p><div class="row"><button class="btn" type="button" data-y="1">Ya, teruskan</button><button class="btn" type="button" data-y="0" style="background:#555">Batal</button></div>`;document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(!b)return;d.remove();res(b.dataset.y==='1')})})}
 // ---------- Dashboard ----------
 const SAH=x=>x.status==='Deposit diterima'||x.status==='Selesai bayar';
@@ -443,6 +445,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-baya
   if(!(await sahkan(`Rekod bayaran ${rm(amaun)} daripada ${x.nama}? Sudah dibayar: ${rm(dibayar)} · ${baki?'Baki: '+rm(baki):'Bayaran penuh, status jadi "Selesai bayar"'}`)))return;
   const hantar=async paksa=>{b.disabled=true;b.textContent='Menyimpan...';
     try{const r=await api({op:'bayar',row,id,amaun,paksa:!!paksa});
+      if(!r.ok&&r.keras){b.disabled=false;b.textContent='Simpan bayaran';await maklum(r.err);return}
       if(!r.ok&&r.bertindih){b.disabled=false;b.textContent='Simpan bayaran';if(await sahkan(r.err+' Simpan juga?'))return hantar(true);return}
       if(!r.ok)throw new Error(r.err);toast((r.hasil||[]).join(' · '));await muat()}
     catch(err){toast('Gagal: '+err.message);b.disabled=false;b.textContent='Simpan bayaran'}};
@@ -539,6 +542,7 @@ document.addEventListener('click',async e=>{
   if(body.emelResit&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.emel))return toast('Isi emel tetamu untuk hantar resit');
   const hantar=async paksa=>{sv.disabled=true;sv.textContent='Menyimpan...';
     try{const r=await api(Object.assign({},body,{paksa:!!paksa}));
+      if(!r.ok&&r.keras){sv.disabled=false;sv.textContent=EDIT?'Simpan perubahan':'Simpan tempahan';await maklum(r.err);return}
       if(!r.ok&&r.bertindih){sv.disabled=false;sv.textContent=EDIT?'Simpan perubahan':'Simpan tempahan';if(await sahkan(r.err+' Simpan juga?'))return hantar(true);return}
       if(!r.ok)throw new Error(r.err);
       toast((EDIT?[]:['Tempahan '+r.id+' disimpan']).concat(r.hasil||[]).join(' · '));TAB=EDIT?(TABLAMA==='manual'?'tempahan':TABLAMA):'tempahan';EDIT=null;await muat()}
