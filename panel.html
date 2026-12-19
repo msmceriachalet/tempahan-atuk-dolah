@@ -195,7 +195,7 @@ function kalendar(){
 function render(){
   $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'||t[0]==='tetapan'||t[0]==='dashboard'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
   $('cari').hidden=TAB==='kalendar'||TAB==='tetapan'||TAB==='manual'||TAB==='dashboard';$('muat').hidden=TAB==='tetapan'||TAB==='manual';$('tambahT').hidden=TAB==='tetapan'||TAB==='manual';
-  if(TAB==='manual'){borangManual();if($('mBeza'))lukisManual();return}
+  if(TAB==='manual'){borangManual();if($('mBeza')){if(EDIT)isiEdit(EDIT);else lukisManual()}return}
   if(TAB==='dashboard')return dashboard();
   if(TAB==='kalendar')return kalendar();
   if(TAB==='tetapan')return tetapan();
@@ -229,6 +229,7 @@ function card(x){
 <div class="row"><label class="meta" for="s${x.row}">Status</label><select id="s${x.row}" data-row="${x.row}" data-id="${esc(x.id)}">${STATUS.map(s=>`<option${s===x.status?' selected':''}>${s}</option>`).join('')}</select></div>
 ${x.resit?`<div class="meta">Resit: ${esc(x.resit)}</div>`:''}
 <div class="row">${wa}</div>
+<button type="button" class="btn" data-edit="${x.row}" data-id="${esc(x.id)}" style="background:transparent;color:var(--forest);border:1px solid var(--forest)">✎ Edit atau padam tempahan</button>
 <details${x.nota?' open':''}><summary>Nota staf</summary><textarea rows="2" id="n${x.row}">${esc(x.nota)}</textarea><button class="btn" type="button" data-nota="${x.row}" data-id="${esc(x.id)}" style="margin-top:6px">Simpan nota</button></details>
 </article>`;
 }
@@ -374,23 +375,24 @@ document.addEventListener('click',async e=>{
     await simpanTutup(t=>{t.tutup=t.tutup.filter(x=>!(x.dari===d&&x.hingga===d&&x.bilik===n))},`${n} dibuka semula`)}
 });
 // ---------- Tambah tempahan manual ----------
-let jumlahSendiri=false,TABLAMA='tindakan';
-$('tambahT').addEventListener('click',()=>{TABLAMA=TAB;TAB='manual';jumlahSendiri=false;render();scrollTo(0,0)});
+let jumlahSendiri=false,TABLAMA='tindakan',EDIT=null;
+$('tambahT').addEventListener('click',()=>{TABLAMA=TAB;TAB='manual';EDIT=null;jumlahSendiri=false;render();scrollTo(0,0)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const x=DATA.find(d=>d.row===+b.dataset.edit&&d.id===b.dataset.id);if(!x)return toast('Muat semula senarai dahulu');TABLAMA=TAB;TAB='manual';EDIT=x;jumlahSendiri=true;render();scrollTo(0,0)});
 function borangManual(){
   if(!TS){$('list').innerHTML='<p class="empty">Memuatkan...</p>';muatTetapan().then(()=>{if(TAB==='manual')render()});return}
   $('list').innerHTML=`<div class="box set" style="display:grid;gap:12px">
-<h2>Tambah tempahan</h2><p class="sub" style="margin:0">Untuk tempahan yang dibuat sebelum sistem ini, melalui WhatsApp, telefon atau walk-in. Tarikh akan jadi penuh di laman tempahan.</p>
+${EDIT?`<h2>Edit tempahan ${esc(EDIT.id)}</h2><p class="sub" style="margin:0">Ubah apa-apa butiran, kemudian tekan "Simpan perubahan". Google Calendar dikemas kini sekali.</p>`:`<h2>Tambah tempahan</h2><p class="sub" style="margin:0">Untuk tempahan yang dibuat sebelum sistem ini, melalui WhatsApp, telefon atau walk-in. Tarikh akan jadi penuh di laman tempahan.</p>`}
 <div class="fg"><label>Nama tetamu *<input type="text" id="mNama"></label><label>Telefon<input type="text" id="mTel" inputmode="tel"></label><label>Emel (pilihan)<input type="text" id="mEmel" inputmode="email"></label></div>
 <div class="fg"><label>Check-in *<input type="date" id="mCin"></label><label>Check-out *<input type="date" id="mCout"></label><label>Dewasa<input type="number" id="mDewasa" value="2" min="0" inputmode="numeric"></label><label>Kanak-kanak<input type="number" id="mKanak" value="0" min="0" inputmode="numeric"></label></div>
 <label class="ck"><input type="checkbox" id="mBeza">Tetamu tukar bilik (bilik berbeza setiap malam)</label>
 <div id="mSama"><p class="fl" style="margin:0 0 4px">Bilik *</p><div class="row">${TS.bilik.map(b=>`<label class="ck"><input type="checkbox" class="mBilik" value="${esc(b.nama)}">${esc(b.nama)}</label>`).join('')}</div></div>
 <div id="mMalam" hidden></div>
 ${TS.tambahan.length?`<div><p class="fl" style="margin:0 0 4px">Tambahan (berapa malam)</p><div class="fg">${TS.tambahan.map((a,i)=>`<label>${esc(a.nama)}<select class="mTam" data-i="${i}"><option value="0">Tiada</option></select></label>`).join('')}</div></div>`:''}
-<div class="fg"><label>Status<select id="mStatus"><option>Deposit diterima</option><option>Selesai bayar</option><option>Baru</option></select></label><label>Jumlah (RM)<input type="number" id="mJumlah" min="0" inputmode="numeric"></label><label>Deposit dibayar (RM, kosong = 50%)<input type="number" id="mDep" min="0" inputmode="numeric"></label></div>
+<div class="fg"><label>Status<select id="mStatus"><option>Deposit diterima</option><option>Selesai bayar</option><option>Baru</option>${EDIT?'<option>Batal</option>':''}</select></label><label>Jumlah (RM)<input type="number" id="mJumlah" min="0" inputmode="numeric"></label><label>Deposit dibayar (RM, kosong = 50%)<input type="number" id="mDep" min="0" inputmode="numeric"></label></div>
 <p class="meta" id="mKira" style="margin:0"></p>
 <label class="fl">Catatan<textarea id="mCatatan" rows="2" placeholder="Cth: tempahan melalui WhatsApp Oktober, bayar deposit tunai"></textarea></label>
 <label class="ck"><input type="checkbox" id="mResit">Hantar emel resit kepada tetamu (perlu emel)</label>
-<div class="row"><button class="btn" type="button" id="mSimpan">Simpan tempahan</button><button class="btn" type="button" id="mBatal" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Batal</button></div>
+<div class="row"><button class="btn" type="button" id="mSimpan">${EDIT?'Simpan perubahan':'Simpan tempahan'}</button><button class="btn" type="button" id="mBatal" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Batal</button>${EDIT?'<button class="del" type="button" id="mPadam" style="margin-left:auto">Padam tempahan</button>':''}</div>
 </div>`;
 }
 const hujungM=ds=>(TS.hujung||[]).includes(new Date(ds+'T00:00').getDay())||(TS.cuti||[]).includes(ds);
@@ -402,6 +404,16 @@ function lukisManual(){
   if(beza){const lama={};document.querySelectorAll('.mPm:checked').forEach(x=>(lama[x.dataset.m]=lama[x.dataset.m]||[]).push(x.value));
     $('mMalam').innerHTML=malam.length?malam.map(ds=>`<div class="it" style="margin:0"><b>Malam ${HARIK[new Date(ds+'T00:00').getDay()]} ${fmt(ds)}</b><div class="row">${TS.bilik.map(b=>`<label class="ck"><input type="checkbox" class="mPm" data-m="${ds}" value="${esc(b.nama)}" ${(lama[ds]||[]).includes(b.nama)?'checked':''}>${esc(b.nama)}</label>`).join('')}</div></div>`).join(''):'<p class="meta">Pilih tarikh check-in dan check-out dulu.</p>'}
   document.querySelectorAll('select.mTam').forEach(sel=>{const v=+sel.value||0,n=malam.length;sel.innerHTML='<option value="0">Tiada</option>'+Array.from({length:Math.max(n,1)},(_,j)=>j+1).map(j=>`<option value="${j}">${j===n&&n>1?'Semua '+j+' malam':j+' malam'}</option>`).join('');sel.value=String(Math.min(v,Math.max(n,1)))});
+  kiraManual();
+}
+function isiEdit(x){
+  $('mNama').value=x.nama||'';$('mTel').value=String(x.tel||'').replace(/^'/,'');$('mEmel').value=x.emel||'';$('mCin').value=x.cin;$('mCout').value=x.cout;
+  $('mDewasa').value=x.dewasa||0;$('mKanak').value=x.kanak||0;$('mStatus').value=x.status;$('mJumlah').value=x.jumlah||'';$('mDep').value=x.deposit===''?'':Number(x.deposit)||0;$('mCatatan').value=x.catatan||'';
+  const p=pelanX(x);$('mBeza').checked=!!p;lukisManual();
+  if(p)Object.entries(p).forEach(([ds,L])=>L.forEach(n=>{const c=document.querySelector(`.mPm[data-m="${ds}"][value="${CSS.escape(n)}"]`);if(c)c.checked=true}));
+  else String(x.bilik||'').split(',').map(t=>t.trim()).forEach(n=>{const c=document.querySelector(`.mBilik[value="${CSS.escape(n)}"]`);if(c)c.checked=true});
+  const n=malamManual().length;
+  String(x.tambahan||'').split(/,\s*(?![^()]*\))/).map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=/^(.*?)\s*\((\d+) malam\)$/.exec(t),nama=m?m[1]:t,k=m?+m[2]:n;const i=TS.tambahan.findIndex(a=>a.nama===nama);const sel=document.querySelector(`select.mTam[data-i="${i}"]`);if(sel)sel.value=String(Math.min(k,Math.max(n,1)))});
   kiraManual();
 }
 function pelanManual(){const p={};document.querySelectorAll('.mPm:checked').forEach(x=>(p[x.dataset.m]=p[x.dataset.m]||[]).push(x.value));return p}
@@ -418,19 +430,21 @@ function kiraManual(){
 document.addEventListener('input',e=>{if(TAB!=='manual')return;if(e.target.id==='mJumlah')jumlahSendiri=e.target.value!=='';if(e.target.matches('#mCin,#mCout,#mBeza'))lukisManual();else if(e.target.matches('.mBilik,.mTam,.mPm'))kiraManual();if(e.target.id==='mCin'&&$('mCin').value)$('mCout').min=$('mCin').value});
 document.addEventListener('click',async e=>{
   if(TAB!=='manual')return;
-  if(e.target.closest('#mBatal')){TAB=TABLAMA;render();return}
+  if(e.target.closest('#mBatal')){TAB=TABLAMA;EDIT=null;render();return}
+  if(e.target.closest('#mPadam')){const x=EDIT;if(!(await sahkan(`Padam terus tempahan ${x.nama} (${x.id})? Rekod dibuang dari Sheet dan Google Calendar, dan tidak boleh dikembalikan. Untuk simpan rekod, tukar status kepada "Batal" sahaja.`)))return;
+    try{const r=await api({op:'padam',row:x.row,id:x.id});if(!r.ok)throw new Error(r.err);toast((r.hasil||[]).join(' · '));EDIT=null;TAB=TABLAMA==='manual'?'semua':TABLAMA;await muat()}catch(err){toast('Gagal: '+err.message)}return}
   const sv=e.target.closest('#mSimpan');if(!sv)return;
-  const body={op:'manual',nama:$('mNama').value.trim(),tel:$('mTel').value.trim(),emel:$('mEmel').value.trim(),cin:$('mCin').value,cout:$('mCout').value,dewasa:+$('mDewasa').value||0,kanak:+$('mKanak').value||0,kereta:0,
+  const body={op:EDIT?'edit':'manual',row:EDIT?EDIT.row:undefined,id:EDIT?EDIT.id:undefined,nama:$('mNama').value.trim(),tel:$('mTel').value.trim(),emel:$('mEmel').value.trim(),cin:$('mCin').value,cout:$('mCout').value,dewasa:+$('mDewasa').value||0,kanak:+$('mKanak').value||0,kereta:0,
     bilik:$('mBeza').checked?[]:[...document.querySelectorAll('.mBilik:checked')].map(x=>x.value),pelan:$('mBeza').checked?pelanManual():null,tambahan:[...document.querySelectorAll('select.mTam')].filter(x=>+x.value).map(x=>`${TS.tambahan[+x.dataset.i].nama} (${x.value} malam)`),
     status:$('mStatus').value,jumlah:+$('mJumlah').value||0,deposit:$('mDep').value,catatan:$('mCatatan').value.trim(),emelResit:$('mResit').checked};
   if(!body.nama)return toast('Isi nama tetamu');if(!body.cin||!body.cout||body.cout<=body.cin)return toast('Semak tarikh check-in dan check-out');if(body.pelan){const m=malamManual();if(m.some(ds=>!(body.pelan[ds]||[]).length))return toast('Pilih bilik untuk setiap malam')}else if(!body.bilik.length)return toast('Pilih bilik');
   if(body.emelResit&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.emel))return toast('Isi emel tetamu untuk hantar resit');
   const hantar=async paksa=>{sv.disabled=true;sv.textContent='Menyimpan...';
     try{const r=await api(Object.assign({},body,{paksa:!!paksa}));
-      if(!r.ok&&r.bertindih){sv.disabled=false;sv.textContent='Simpan tempahan';if(await sahkan(r.err+' Simpan juga?'))return hantar(true);return}
+      if(!r.ok&&r.bertindih){sv.disabled=false;sv.textContent=EDIT?'Simpan perubahan':'Simpan tempahan';if(await sahkan(r.err+' Simpan juga?'))return hantar(true);return}
       if(!r.ok)throw new Error(r.err);
-      toast(['Tempahan '+r.id+' disimpan'].concat(r.hasil||[]).join(' · '));TAB='datang';await muat()}
-    catch(err){toast('Gagal: '+err.message);sv.disabled=false;sv.textContent='Simpan tempahan'}};
+      toast((EDIT?[]:['Tempahan '+r.id+' disimpan']).concat(r.hasil||[]).join(' · '));TAB=EDIT?(TABLAMA==='manual'?'datang':TABLAMA):'datang';EDIT=null;await muat()}
+    catch(err){toast('Gagal: '+err.message);sv.disabled=false;sv.textContent=EDIT?'Simpan perubahan':'Simpan tempahan'}};
   hantar(false);
 });
 addEventListener('beforeunload',e=>{if(ubah){e.preventDefault();e.returnValue=''}});
