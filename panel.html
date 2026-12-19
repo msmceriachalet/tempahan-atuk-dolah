@@ -32,6 +32,8 @@ main{max-width:760px;margin:auto;padding:16px;display:grid;gap:14px}
 .login{max-width:360px;margin:40px auto;text-align:center}
 .login input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font-size:24px;letter-spacing:.3em}
 .btn{min-height:46px;border-radius:12px;border:0;background:var(--forest);color:#fff;font-weight:800;padding:10px 16px;cursor:pointer}
+.btn.grp{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1 1 140px;background:#1f8a4c}
+.grpT{font-size:13px;font-family:inherit}
 .err{color:#d0442c;font-weight:600}
 .tabs{display:flex;gap:8px;overflow-x:auto}
 .tabs button{flex:none;min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;font-weight:600;cursor:pointer}
@@ -145,6 +147,7 @@ let PIN='',DATA=[],TAB='dashboard';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rm=n=>'RM'+(Number(n)||0).toLocaleString('en-MY');
+const ESOK=()=>{const d=new Date(today+'T00:00');d.setDate(d.getDate()+1);return ymdD(d)};
 const fmt=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:s||'-'};
 const today=(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})();
 const BAKI_HARI=null; // null = baki semasa check-in
@@ -265,6 +268,42 @@ function statBulan(ym){const L=DATA.filter(x=>SAH(x)&&x.cin.slice(0,7)===ym);con
   return {pend:L.reduce((s2,x)=>s2+(Number(x.jumlah)||0),0),bil:L.length,malam:L.reduce((s2,x)=>s2+(Number(x.malam)||0),0),malamBilik}}
 const ymAdd=(ym,n)=>{const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
 const BLN3=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+
+// Tambahan setiap tempahan ikut malam: [{nama, malam:[yyyy-mm-dd]}]
+function malamX(x){const o=[];if(!x.cin||!x.cout)return o;const d=new Date(x.cin+'T00:00');for(let k=0;k<60;k++){const s2=ymdD(d);if(s2>=x.cout)break;o.push(s2);d.setDate(d.getDate()+1)}return o}
+function tamX(x){const ML=malamX(x);return String(x.tambahan||'').split(/,\s*(?![^()]*\))/).map(t=>t.trim()).filter(Boolean).map(t=>{const m=/^(.*?)\s*\((\d+) malam(?::\s*([^)]*))?\)$/.exec(t);if(!m)return{nama:t,malam:ML};
+  if(m[3]){const dm=m[3].split(/[,\s]+/);const L=ML.filter(ds=>dm.includes(ds.slice(8,10)+'/'+ds.slice(5,7)));return{nama:m[1],malam:L.length?L:ML.slice(0,+m[2])}}return{nama:m[1],malam:ML.slice(0,+m[2])}})}
+// Mesej untuk group WhatsApp staf: check-in, check-out, menginap dan tambahan pada tarikh ds
+function teksGroup(ds,lbl){
+  const aktif=DATA.filter(x=>x.status!=='Batal'),d1=new Date(ds+'T00:00');d1.setDate(d1.getDate()+1);const esok=ymdD(d1);
+  const masuk=aktif.filter(x=>x.cin===ds),keluar=aktif.filter(x=>x.cout===ds),inap=aktif.filter(x=>x.cin<ds&&ds<x.cout),masukEsok=aktif.filter(x=>x.cin===esok);
+  const BLN=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'];
+  const org=x=>(+x.dewasa||0)+(+x.kanak||0),tamMalam=(x,d)=>tamX(x).filter(t=>t.malam.includes(d)).map(t=>t.nama);
+  const pendek=n=>n.replace(/\s*\(.*?\)\s*/g,' ').replace(/ dan peralatan| tertutup/gi,'').trim();
+  const keluarBilik=x=>{const p=pelanX(x),pr=new Date(ds+'T00:00');pr.setDate(pr.getDate()-1);return p?bilikMalam(x,ymdD(pr)):bilikMalam(x,ds)};
+  const malamIni=[...masuk,...inap];
+  const L=[`*ATUK DOLAH · OPERASI ${HARIP[new Date(ds+"T00:00").getDay()].toUpperCase()}, ${+ds.slice(8)} ${BLN[+ds.slice(5,7)-1].toUpperCase()}*`];
+  L.push('',`🔑 *CHECK IN ${lbl.toUpperCase()}* · ${CIN()} (${masuk.length})`);
+  if(!masuk.length)L.push('Tiada');
+  masuk.forEach(x=>{const tm=tamMalam(x,ds).map(pendek),bk=x.status==='Baru'?'⚠️ belum bayar deposit':bakiX(x)>0?`baki ${rm(bakiX(x))}`:'dah bayar penuh';
+    L.push(`• *${bilikMalam(x,ds).join(', ')}* · ${x.nama} · ${org(x)} org · ${bk}${tm.length?' · '+tm.join(', '):''}`)});
+  L.push('',`🚪 *CHECK OUT ${lbl.toUpperCase()}* · ${COUT()} (${keluar.length})`,keluar.length?keluar.map(x=>keluarBilik(x).join(', ')).join(' · '):'Tiada');
+  const out=new Set(keluar.flatMap(keluarBilik)),kemas=[...new Set(masuk.flatMap(x=>bilikMalam(x,ds)))].filter(b=>out.has(b));
+  if(kemas.length)L.push('',`🧹 *KEMAS DULU* (keluar & masuk ${lbl.toLowerCase()})`,kemas.join(', '));
+  const tam={};malamIni.forEach(x=>tamMalam(x,ds).forEach(n=>(tam[n]=tam[n]||[]).push(x.nama)));
+  if(Object.keys(tam).length){L.push('','🔥 *DAPUR / BBQ / DEWAN*');Object.entries(tam).forEach(([n,o])=>L.push(`${pendek(n)} – ${o.join(', ')}`))}
+  const cat=masuk.filter(x=>x.catatan);
+  if(cat.length){L.push('','📝 *CATATAN TETAMU*');cat.forEach(x=>L.push(`• ${bilikMalam(x,ds).join(', ')}: ${x.catatan}`))}
+  if(inap.length)L.push('','🛏️ *SAMBUNG MENGINAP*',inap.map(x=>bilikMalam(x,ds).join(', ')).join(' · '));
+  L.push('',`📅 *CHECK IN ${lbl==='Hari ini'?'ESOK':'LUSA'}* (${masukEsok.length})`);
+  if(!masukEsok.length)L.push('Tiada');
+  masukEsok.forEach(x=>{const tm=tamMalam(x,esok).map(pendek);L.push(`• *${bilikMalam(x,esok).join(', ')}* · ${x.nama} · ${org(x)} org${x.status==='Baru'?' · ⚠️ belum bayar deposit':''}${tm.length?' · '+tm.join(', '):''}`)});
+  const tt=TS?(TS.tutup||[]).filter(t=>t.dari<=ds&&ds<=t.hingga):[],tutupB=tt.flatMap(t=>t.bilik==='Semua'?(TS?TS.bilik.map(b=>b.nama):[]):[t.bilik]);
+  const isi=new Set(malamIni.flatMap(x=>bilikMalam(x,ds))),kosong=TS?TS.bilik.filter(b=>b.aktif!==false&&!isi.has(b.nama)&&!tutupB.includes(b.nama)).map(b=>b.nama):[];
+  L.push('',`⬜ *KOSONG ${lbl==='Hari ini'?'MALAM INI':'MALAM ESOK'}*`,kosong.length?kosong.join(', '):'Tiada, semua penuh');
+  if(tutupB.length)L.push('',`⛔ *DITUTUP*`,[...new Set(tutupB)].join(', ')+(tt[0]&&tt[0].sebab?` (${tt[0].sebab})`:''));
+  return L.join('\n');
+}
 function dashboard(){
   const ym=today.slice(0,7),lalu=ymAdd(ym,-1),[y,m]=ym.split('-').map(Number),hari=new Date(y,m,0).getDate();
   const nBilik=TS?TS.bilik.filter(b=>b.aktif!==false).length:7;
@@ -294,6 +333,9 @@ function dashboard(){
 <div class="box"><h2 class="dh">Hari ini · ${fmt(today)}</h2><div class="kpi"><div><span>Check-in</span><b>${masuk.length}</b></div><div><span>Check-out</span><b>${keluar.length}</b></div><div><span>Sedang menginap</span><b>${inap.length}</b></div><div><span>Baki dikutip hari ini</span><b>${rm(kutip)}</b></div></div>
 ${masuk.length?`<h3 class="dh" style="margin-top:14px">Check-in hari ini</h3><div class="dl">${senarai(masuk,x=>baris(x,`${x.status} · kutip ${rm(x.status==='Baru'?x.jumlah:bakiX(x))} + deposit keselamatan ${rm(DK()*unit(x))}`))}</div>`:''}
 ${keluar.length?`<h3 class="dh" style="margin-top:14px">Check-out hari ini</h3><div class="dl">${senarai(keluar,x=>baris(x,`pulangkan deposit keselamatan ${rm(DK()*unit(x))} selepas semak bilik`))}</div>`:''}</div>
+<div class="box"><h2 class="dh">Group WhatsApp staf</h2><p class="meta" style="margin:0 0 10px">Hantar ringkasan operasi (check-in, check-out, bilik dikemas, dapur/BBQ, bilik kosong) kepada group staf. Tekan butang, kemudian pilih group staf di WhatsApp.</p>
+<div class="row">${[['hari',today,'Hari ini'],['esok',ESOK(),'Esok']].map(([k,ds,l])=>`<a class="btn grp" href="https://wa.me/?text=${encodeURIComponent(teksGroup(ds,l))}" target="_blank" rel="noopener" data-grp="${k}">📤 ${l}</a>`).join('')}</div>
+<details style="margin-top:10px"><summary>Lihat atau salin mesej</summary>${[['Hari ini',today],['Esok',ESOK()]].map(([l,ds])=>`<p class="fl" style="margin:10px 0 4px">${l}</p><textarea rows="8" readonly class="grpT">${esc(teksGroup(ds,l))}</textarea><button type="button" class="btn" data-salin="${l}" style="margin-top:6px">Salin mesej ${l.toLowerCase()}</button>`).join('')}</details></div>
 <div><h2 class="dh">Bulan ini · ${BULAN[m-1]} ${y}</h2><div class="kpi">${kp('Pendapatan',rm(A.pend),A.pend,B.pend)}${kp('Tempahan',A.bil,A.bil,B.bil)}${kp('Malam',A.malam,A.malam,B.malam)}<div><span>Bilik terisi</span><b>${occ}%</b><small>${A.malamBilik} daripada ${nBilik*hari} malam-bilik</small></div></div><p class="meta" style="margin:6px 0 0">Tempahan disahkan sahaja, ikut bulan check-in.</p></div>
 <div class="box"><h2 class="dh">Pendapatan 6 bulan</h2>${svg}<p class="meta" style="margin:4px 0 0">Hijau gelap = bulan ini. Hijau cerah = tempahan akan datang yang sudah disahkan.</p></div>
 <div class="box"><h2 class="dh">Perlu perhatian</h2><div class="dl">
@@ -321,7 +363,7 @@ function tetapan(){
 <div class="row">${ck(`bilik.${i}.sofa`,'Ada sofa')}${ck(`bilik.${i}.beranda`,'Ada beranda')}${ck(`bilik.${i}.aktif`,'Tunjuk di laman')}</div>
 ${(b.gambar||[]).length?'':'<p class="meta" style="margin:0">Belum ada gambar. Hantar gambar bilik kepada Chek Chop untuk dipasang.</p>'}
 <button type="button" class="del" data-del="bilik.${i}">Padam bilik ini</button></details>`).join('');
-  const tam=TE.tambahan.map((a,i)=>`<div class="it${a.aktif===false?' off':''}"><div class="fg">${tx(`tambahan.${i}.nama`,'Nama item')}${tx(`tambahan.${i}.harga`,'Harga (RM/malam)','number')}<label>Ikon<select data-f="tambahan.${i}.ikon">${[['dapur','Dapur'],['bbq','BBQ'],['dewan','Dewan'],['lain','Lain-lain']].map(o=>`<option value="${o[0]}"${a.ikon===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div><div class="row">${ck(`tambahan.${i}.aktif`,'Tunjuk di laman')}<button type="button" class="del" data-del="tambahan.${i}">Padam</button></div></div>`).join('');
+  const tam=TE.tambahan.map((a,i)=>`<div class="it${a.aktif===false?' off':''}"><div class="fg">${tx(`tambahan.${i}.nama`,'Nama item')}${tx(`tambahan.${i}.harga`,'Harga (RM/malam)','number')}${tx(`tambahan.${i}.unit`,'Unit ada (0 = tiada had)','number')}<label>Ikon<select data-f="tambahan.${i}.ikon">${[['dapur','Dapur'],['bbq','BBQ'],['dewan','Dewan'],['lain','Lain-lain']].map(o=>`<option value="${o[0]}"${a.ikon===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div><div class="row">${ck(`tambahan.${i}.aktif`,'Tunjuk di laman')}<button type="button" class="del" data-del="tambahan.${i}">Padam</button></div></div>`).join('');
   const akt=TE.aktiviti.map((a,i)=>`<div class="it"><div class="fg">${tx(`aktiviti.${i}.nama`,'Aktiviti')}${tx(`aktiviti.${i}.info`,'Keterangan / harga')}</div><button type="button" class="del" data-del="aktiviti.${i}">Padam</button></div>`).join('');
   const bilikOpt=['Semua',...TE.bilik.map(b=>b.nama)].map(n=>`<option>${esc(n)}</option>`).join('');
   $('list').innerHTML=`<div class="set" style="display:grid;gap:14px">
@@ -335,7 +377,7 @@ ${(b.gambar||[]).length?'':'<p class="meta" style="margin:0">Belum ada gambar. H
 <div class="fg"><label>Dari malam<input type="date" id="tDari" min="${today}"></label><label>Hingga malam<input type="date" id="tHingga" min="${today}"></label><label>Bilik<select id="tBilik">${bilikOpt}</select></label><label>Sebab (untuk staf)<input type="text" id="tSebab" placeholder="Cth: baiki aircond"></label></div>
 <button type="button" class="btn" data-tutup="1" style="margin-top:10px">Tutup tarikh ini</button>
 <div style="display:grid;gap:6px;margin-top:10px">${TE.tutup.map((t,i)=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:6px"><span><b>${fmt(t.dari)}${t.hingga!==t.dari?' hingga '+fmt(t.hingga):''}</b> · ${esc(t.bilik)}${t.sebab?' · '+esc(t.sebab):''}</span><button type="button" class="del" data-del="tutup.${i}">Buka semula</button></div>`).join('')||'<p class="meta" style="margin:0">Tiada tarikh ditutup.</p>'}</div></div>
-<div class="box"><h2>Tambahan</h2><p class="sub">Item pilihan tetamu, satu setiap tempahan, harga semalam.</p>${tam}<button type="button" class="add" data-tambah="tambahan">+ Tambah item</button></div>
+<div class="box"><h2>Tambahan</h2><p class="sub">Item pilihan tetamu, harga semalam. "Unit ada" 1 = hanya satu kumpulan boleh ambil item itu pada satu malam (cth dapur). 0 = tiada had.</p>${tam}<button type="button" class="add" data-tambah="tambahan">+ Tambah item</button></div>
 <div class="box"><h2>Aktiviti</h2><p class="sub">Tetamu tanda minat sahaja. Harga disahkan di WhatsApp.</p>${akt}<button type="button" class="add" data-tambah="aktiviti">+ Tambah aktiviti</button></div>
 <div class="box"><h2>Info umum</h2><div class="fg">${tx('checkin','Waktu check-in')}${tx('checkout','Waktu check-out')}${tx('sarapan','Waktu sarapan')}${tx('depKeselamatan','Deposit keselamatan (RM seunit)','number')}</div></div>
 <div class="box"><h2>Peraturan chalet</h2><p class="sub">Satu peraturan setiap baris. Polisi deposit, baki dan pembatalan ditambah secara automatik.</p><textarea id="peraturan" rows="9">${esc(TE.peraturan.join('\n'))}</textarea></div>
@@ -347,7 +389,7 @@ document.addEventListener('input',e=>{const f=e.target.closest('[data-f]');if(f&
 document.addEventListener('change',e=>{const h=e.target.closest('[data-hujung]');if(h&&TE){const d=+h.dataset.hujung;TE.hujung=h.checked?[...new Set([...TE.hujung,d])]:TE.hujung.filter(x=>x!==d);tanda()}const f=e.target.closest('input[type=checkbox][data-f]');if(f&&/aktif$/.test(f.dataset.f))render()});
 document.addEventListener('click',async e=>{
   if(!TE||TAB!=='tetapan')return;
-  const tb=e.target.closest('[data-tambah]');if(tb){const k=tb.dataset.tambah;TE[k].push(k==='bilik'?{nama:'',harga:0,hargaHujung:0,pax:'',paxMaks:2,katil:'',sarapan:2,sofa:false,beranda:false,gambar:[],aktif:true}:k==='tambahan'?{nama:'',harga:0,ikon:'lain',aktif:true}:{nama:'',info:''});tanda();render();const all=document.querySelectorAll(k==='bilik'?'details.it':'.it');const last=[...all].filter(x=>x.closest('.box')===tb.closest('.box')).pop();if(last){if(last.tagName==='DETAILS')last.open=true;last.scrollIntoView({block:'center'});const i=last.querySelector('input');if(i)i.focus()}return}
+  const tb=e.target.closest('[data-tambah]');if(tb){const k=tb.dataset.tambah;TE[k].push(k==='bilik'?{nama:'',harga:0,hargaHujung:0,pax:'',paxMaks:2,katil:'',sarapan:2,sofa:false,beranda:false,gambar:[],aktif:true}:k==='tambahan'?{nama:'',harga:0,ikon:'lain',unit:0,aktif:true}:{nama:'',info:''});tanda();render();const all=document.querySelectorAll(k==='bilik'?'details.it':'.it');const last=[...all].filter(x=>x.closest('.box')===tb.closest('.box')).pop();if(last){if(last.tagName==='DETAILS')last.open=true;last.scrollIntoView({block:'center'});const i=last.querySelector('input');if(i)i.focus()}return}
   const dl=e.target.closest('[data-del]');if(dl){const [k,i]=dl.dataset.del.split('.');const it=TE[k][+i];
     if(k==='bilik'){const ada=DATA.some(x=>x.status!=='Batal'&&x.cout>=today&&String(x.bilik).split(',').map(s=>s.trim()).includes(it.nama));if(!(await sahkan(ada?`Bilik ${it.nama} ada tempahan akan datang. Lebih baik nyahtanda "Tunjuk di laman". Padam juga?`:`Padam bilik ${it.nama||'baru'}?`)))return}
     TE[k].splice(+i,1);tanda();render();return}
@@ -366,6 +408,7 @@ document.addEventListener('click',async e=>{
   }
 });
 const PENUHS=['Deposit diterima','Selesai bayar'];
+document.addEventListener('click',e=>{const b=e.target.closest('[data-salin]');if(!b)return;const ta=b.previousElementSibling;const ok=()=>toast('Mesej disalin. Tampal di group staf.');if(navigator.clipboard)navigator.clipboard.writeText(ta.value).then(ok,()=>{ta.select();document.execCommand('copy');ok()});else{ta.select();document.execCommand('copy');ok()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-bayar]');if(!b)return;
   const row=+b.dataset.bayar,id=b.dataset.id,inp=$('b'+row),amaun=Math.round(+inp.value||0),x=DATA.find(d=>d.row===row);
   if(!(amaun>0)){toast('Masukkan jumlah bayaran');inp.focus();return}
@@ -407,7 +450,7 @@ ${EDIT?`<h2>Edit tempahan ${esc(EDIT.id)}</h2><p class="sub" style="margin:0">Ub
 <label class="ck"><input type="checkbox" id="mBeza">Tetamu tukar bilik (bilik berbeza setiap malam)</label>
 <div id="mSama"><p class="fl" style="margin:0 0 4px">Bilik *</p><div class="row">${TS.bilik.map(b=>`<label class="ck"><input type="checkbox" class="mBilik" value="${esc(b.nama)}">${esc(b.nama)}</label>`).join('')}</div></div>
 <div id="mMalam" hidden></div>
-${TS.tambahan.length?`<div><p class="fl" style="margin:0 0 4px">Tambahan (berapa malam)</p><div class="fg">${TS.tambahan.map((a,i)=>`<label>${esc(a.nama)}<select class="mTam" data-i="${i}"><option value="0">Tiada</option></select></label>`).join('')}</div></div>`:''}
+${TS.tambahan.length?`<div><p class="fl" style="margin:0 0 4px">Tambahan (tanda malam yang diambil)</p><div style="display:grid;gap:8px">${TS.tambahan.map((a,i)=>`<div class="it" style="margin:0"><b>${esc(a.nama)}</b>${+a.unit?` <span class="meta">(${+a.unit} unit sahaja)</span>`:''}<div class="row mTamM" data-i="${i}"></div></div>`).join('')}</div></div>`:''}
 <label class="fl">Status<select id="mStatus"><option>Deposit diterima</option><option>Selesai bayar</option><option>Baru</option>${EDIT?'<option>Batal</option>':''}</select></label>
 <div class="fg"><label>Jumlah (RM)<input type="number" id="mJumlah" min="0" inputmode="numeric"></label><label>Deposit dibayar (RM, kosong = 50%)<input type="number" id="mDep" min="0" inputmode="numeric"></label></div>
 <div class="mBaki" id="mBaki" hidden><span>Baki perlu dibayar</span><b id="mBakiV">RM0</b></div>
@@ -425,7 +468,7 @@ function lukisManual(){
   $('mSama').hidden=beza;$('mMalam').hidden=!beza;
   if(beza){const lama={};document.querySelectorAll('.mPm:checked').forEach(x=>(lama[x.dataset.m]=lama[x.dataset.m]||[]).push(x.value));
     $('mMalam').innerHTML=malam.length?malam.map(ds=>`<div class="it" style="margin:0"><b>Malam ${HARIK[new Date(ds+'T00:00').getDay()]} ${fmt(ds)}</b><div class="row">${TS.bilik.map(b=>`<label class="ck"><input type="checkbox" class="mPm" data-m="${ds}" value="${esc(b.nama)}" ${(lama[ds]||[]).includes(b.nama)?'checked':''}>${esc(b.nama)}</label>`).join('')}</div></div>`).join(''):'<p class="meta">Pilih tarikh check-in dan check-out dulu.</p>'}
-  document.querySelectorAll('select.mTam').forEach(sel=>{const v=+sel.value||0,n=malam.length;sel.innerHTML='<option value="0">Tiada</option>'+Array.from({length:Math.max(n,1)},(_,j)=>j+1).map(j=>`<option value="${j}">${j===n&&n>1?'Semua '+j+' malam':j+' malam'}</option>`).join('');sel.value=String(Math.min(v,Math.max(n,1)))});
+  document.querySelectorAll('.mTamM').forEach(el=>{const i=el.dataset.i,lama=[...el.querySelectorAll('.mTam:checked')].map(x=>x.value);el.innerHTML=malam.length?malam.map(ds=>`<label class="ck"><input type="checkbox" class="mTam" data-i="${i}" value="${ds}" ${lama.includes(ds)?'checked':''}>${HARIK[new Date(ds+'T00:00').getDay()]} ${fmt(ds).slice(0,5)}</label>`).join(''):'<span class="meta">Pilih tarikh dulu</span>'});
   kiraManual();
 }
 function isiEdit(x){
@@ -435,9 +478,13 @@ function isiEdit(x){
   if(p)Object.entries(p).forEach(([ds,L])=>L.forEach(n=>{const c=document.querySelector(`.mPm[data-m="${ds}"][value="${CSS.escape(n)}"]`);if(c)c.checked=true}));
   else String(x.bilik||'').split(',').map(t=>t.trim()).forEach(n=>{const c=document.querySelector(`.mBilik[value="${CSS.escape(n)}"]`);if(c)c.checked=true});
   const n=malamManual().length;
-  String(x.tambahan||'').split(/,\s*(?![^()]*\))/).map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=/^(.*?)\s*\((\d+) malam\)$/.exec(t),nama=m?m[1]:t,k=m?+m[2]:n;const i=TS.tambahan.findIndex(a=>a.nama===nama);const sel=document.querySelector(`select.mTam[data-i="${i}"]`);if(sel)sel.value=String(Math.min(k,Math.max(n,1)))});
+  const ML=malamManual();
+  String(x.tambahan||'').split(/,\s*(?![^()]*\))/).map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=/^(.*?)\s*\((\d+) malam(?::\s*([^)]*))?\)$/.exec(t),nama=m?m[1]:t;const i=TS.tambahan.findIndex(a=>a.nama===nama);if(i<0)return;
+    let L=ML;if(m&&m[3]){const dm=m[3].split(/[,\s]+/);L=ML.filter(ds=>dm.includes(ds.slice(8,10)+'/'+ds.slice(5,7)));if(!L.length)L=ML.slice(0,+m[2])}else if(m)L=ML.slice(0,+m[2]);
+    L.forEach(ds=>{const c=document.querySelector(`.mTam[data-i="${i}"][value="${ds}"]`);if(c)c.checked=true})});
   kiraManual();
 }
+function tamManual(){return TS.tambahan.map((a,i)=>{const L=[...document.querySelectorAll(`.mTam[data-i="${i}"]:checked`)].map(c=>c.value).sort();return L.length?`${a.nama} (${L.length} malam: ${L.map(ds=>ds.slice(8,10)+'/'+ds.slice(5,7)).join(', ')})`:''}).filter(Boolean)}
 function pelanManual(){const p={};document.querySelectorAll('.mPm:checked').forEach(x=>(p[x.dataset.m]=p[x.dataset.m]||[]).push(x.value));return p}
 function bakiManual(){const j=+$('mJumlah').value||0,st=$('mStatus').value,dv=$('mDep').value,dep=dv===''?Math.ceil(j/2):(+dv||0),bk=st==='Selesai bayar'?0:st==='Baru'?j:Math.max(0,j-dep);$('mBaki').hidden=!j||st==='Batal';$('mBakiV').textContent=rm(bk);$('mBaki').firstElementChild.textContent=st==='Baru'?'Belum bayar (jumlah)':'Baki perlu dibayar'}
 function kiraManual(){
@@ -445,7 +492,7 @@ function kiraManual(){
   const beza=$('mBeza').checked,p=pelanManual(),harga=(nama,ds)=>{const r=TS.bilik.find(b=>b.nama===nama);return r?(hujungM(ds)&&r.hargaHujung?r.hargaHujung:r.harga):0};
   const sama=[...document.querySelectorAll('.mBilik:checked')].map(x=>x.value);
   const jb=malam.reduce((t,ds)=>t+(beza?(p[ds]||[]):sama).reduce((u,n)=>u+harga(n,ds),0),0);
-  const jt=[...document.querySelectorAll('select.mTam')].reduce((t,sel)=>t+(TS.tambahan[+sel.dataset.i]?TS.tambahan[+sel.dataset.i].harga:0)*(+sel.value||0),0);
+  const jt=[...document.querySelectorAll('.mTam:checked')].reduce((t,c)=>t+(TS.tambahan[+c.dataset.i]?+TS.tambahan[+c.dataset.i].harga||0:0),0);
   const jum=jb+jt;
   if(!jumlahSendiri)$('mJumlah').value=jum||'';
   $('mKira').textContent=`${malam.length} malam · ikut harga semasa ${rm(jum)}${jumlahSendiri?' (anda isi jumlah sendiri)':''}. Ubah jumlah jika harga sebenar berbeza.`;
@@ -459,7 +506,7 @@ document.addEventListener('click',async e=>{
     try{const r=await api({op:'padam',row:x.row,id:x.id});if(!r.ok)throw new Error(r.err);toast((r.hasil||[]).join(' · '));EDIT=null;TAB=TABLAMA==='manual'?'semua':TABLAMA;await muat()}catch(err){toast('Gagal: '+err.message)}return}
   const sv=e.target.closest('#mSimpan');if(!sv)return;
   const body={op:EDIT?'edit':'manual',row:EDIT?EDIT.row:undefined,id:EDIT?EDIT.id:undefined,nama:$('mNama').value.trim(),tel:$('mTel').value.trim(),emel:$('mEmel').value.trim(),cin:$('mCin').value,cout:$('mCout').value,dewasa:+$('mDewasa').value||0,kanak:+$('mKanak').value||0,kereta:0,
-    bilik:$('mBeza').checked?[]:[...document.querySelectorAll('.mBilik:checked')].map(x=>x.value),pelan:$('mBeza').checked?pelanManual():null,tambahan:[...document.querySelectorAll('select.mTam')].filter(x=>+x.value).map(x=>`${TS.tambahan[+x.dataset.i].nama} (${x.value} malam)`),
+    bilik:$('mBeza').checked?[]:[...document.querySelectorAll('.mBilik:checked')].map(x=>x.value),pelan:$('mBeza').checked?pelanManual():null,tambahan:tamManual(),
     status:$('mStatus').value,jumlah:+$('mJumlah').value||0,deposit:$('mDep').value,catatan:$('mCatatan').value.trim(),emelResit:$('mResit').checked};
   if(!body.nama)return toast('Isi nama tetamu');if(!body.cin||!body.cout||body.cout<=body.cin)return toast('Semak tarikh check-in dan check-out');if(body.pelan){const m=malamManual();if(m.some(ds=>!(body.pelan[ds]||[]).length))return toast('Pilih bilik untuk setiap malam')}else if(!body.bilik.length)return toast('Pilih bilik');
   if(body.emelResit&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.emel))return toast('Isi emel tetamu untuk hantar resit');

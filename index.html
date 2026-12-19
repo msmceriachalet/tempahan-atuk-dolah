@@ -166,6 +166,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .anm{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute);font-weight:600}
 .anm button{min-height:40px;min-width:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;padding:6px 12px;cursor:pointer}
 .anm button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+.anm button:disabled{opacity:.55;text-decoration:line-through;cursor:not-allowed}
+.addb:disabled{opacity:.6;cursor:not-allowed}
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:var(--forest)}
 :root[data-theme=dark] .ic{color:#8fd1a3}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ic{color:#8fd1a3}}
@@ -309,7 +311,7 @@ const GAL=[['jungle-trekking','Air terjun','Jungle trekking 30 minit'],['kolam-2
 let ROOMS=[['Humayra',290,'4 pax',4,'1 katil king, 1 katil dua tingkat',4,0,1,['humayra']],['Tihani',290,'4 pax',4,'1 katil king, 2 katil single',4,0,1,['tihani']],['Zhafran',350,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,0,0,['zhafran']],['Umar',370,'5 hingga 6 pax',6,'2 katil queen, 1 katil single (ada loteng)',5,1,1,['umar']],['Izz',490,'6 hingga 7 pax',7,'6 katil single (ada loteng)',6,0,1,['izz','izz-2']],['Arissa',520,'6 hingga 8 pax',8,'2 katil king, 2 katil single',6,0,1,['arissa']],['Rayyan',750,'10 hingga 12 pax',12,'4 katil queen, 2 katil single (2 bilik, ada loteng)',10,1,1,['rayyan']]];
 let ADDS=[['Dapur luar dan peralatan',80,'dapur'],['BBQ pit (tong drum)',20,'bbq'],['Dewan tertutup',80,'dewan']];
 let ACTS=[['Jungle trekking ke air terjun','RM50 hingga RM80 sekumpulan, 30 minit berjalan'],['Kayaking Tanjung Tualang','Melalui agen, kami akan hubungkan'],['Beli ikan tilapia segar','Tilapia merah atau hitam dari ternakan chalet']];
-let q={r:ROOMS.map(()=>0),a:ADDS.map(()=>0)};
+let q={r:ROOMS.map(()=>0),a:ADDS.map(()=>0),am:ADDS.map(()=>null)};
 let HUJUNG=[5,6],CUTI=[],CIN_T='2pm',COUT_T='12pm';
 const KAD=['Deposit 50% diperlukan sebagai pengesahan tempahan.','Baki dijelaskan semasa check-in.'];
 let PERATURAN=[...document.querySelectorAll('#rules li')].map(l=>l.textContent).filter(t=>!/^Deposit|^Baki|^Batal/.test(t));
@@ -330,7 +332,7 @@ $('gal').innerHTML=GAL.map(g=>`<figure><img src="img/${g[0]}.jpg" alt="${g[1]}" 
 function lukisPilihan(){
 $('rooms').innerHTML=ROOMS.map((r,i)=>`<div class="rcard" id="r${i}"><div class="phw"><div class="ph" data-ph="${i}">${(r[8].length?r[8]:['__logo']).map((p,k)=>`<img src="${p==='__logo'?'img/logo.jpg':'img/bilik-'+p+'.jpg'}" alt="Bilik ${esc(r[0])}${k?' gambar '+(k+1):''}" loading="lazy" width="800" height="600">`).join('')}</div>${r[8].length>1?`<span class="phc" id="phc${i}">1/${r[8].length}</span>`:''}</div><div class="rb"><div class="rt"><h3>${esc(r[0])}</h3><div class="price">${rm(r[1])}<small>/malam</small>${r[9]&&r[9]!==r[1]?`<span class="hj">${namaHujung()}: ${rm(r[9])}</span>`:''}</div></div><ul class="facts"><li>${ico('pax')}${esc(r[2])}</li><li>${ico('katil')}${esc(r[4])}</li><li>${ico('sarapan')}Sarapan ${r[5]} orang</li></ul><p class="amen">Aircond dan kipas · Bilik air · TV Njoi${r[6]?' · Sofa':''} · Kettle · Seterika${r[7]?' · Beranda luar':''}</p><button type="button" class="pick" data-room="${i}" aria-pressed="false">Pilih bilik ni</button></div></div>`).join('');
 document.querySelectorAll('[data-ph]').forEach(el=>el.addEventListener('scroll',()=>{const c=$('phc'+el.dataset.ph);if(c)c.textContent=`${Math.round(el.scrollLeft/el.clientWidth)+1}/${el.children.length}`},{passive:true}));
-$('adds').innerHTML=ADDS.map((a,i)=>`<div class="room" id="a${i}"><div class="top"><div class="addt">${ico(IC[a[2]]?a[2]:'lain')}<div><h3 style="font-size:16px">${esc(a[0])}</h3><div class="meta">${rm(a[1])} semalam</div></div></div><button type="button" class="addb" data-add="${i}" aria-pressed="false">Tambah</button></div><div class="anm" id="anm${i}" hidden></div></div>`).join('');
+$('adds').innerHTML=ADDS.map((a,i)=>`<div class="room" id="a${i}"><div class="top"><div class="addt">${ico(IC[a[2]]?a[2]:'lain')}<div><h3 style="font-size:16px">${esc(a[0])}</h3><div class="meta">${rm(a[1])} semalam${a[3]?` · ${a[3]} unit sahaja, satu kumpulan setiap malam`:''}</div></div></div><button type="button" class="addb" data-add="${i}" aria-pressed="false">Tambah</button></div><div class="anm" id="anm${i}" hidden></div></div>`).join('');
 $('acts').innerHTML=ACTS.map((a,i)=>`<label class="chk"><input type="checkbox" id="act${i}"><div>${esc(a[0])}<span>${esc(a[1])}</span></div></label>`).join('');
 ACTS.forEach((a,i)=>$('act'+i).addEventListener('change',simpanDraf));
 $('rules').innerHTML=[...PERATURAN,...KAD,`Deposit keselamatan ${rm(DEP_KESELAMATAN)} seunit bilik, dibayar tunai semasa check-in dan dipulangkan semasa check-out selepas semakan bilik.`,'Batal 14 hari atau lebih sebelum check-in: boleh tangguh sekali dalam tempoh 6 bulan, atau deposit dipulangkan. Kurang 14 hari: deposit tidak dikembalikan. Pindaan tarikh sekurang-kurangnya 14 hari sebelum check-in.'].map(t=>`<li>${esc(t)}</li>`).join('');
@@ -345,7 +347,7 @@ function guna(t){
   if(!t||!Array.isArray(t.bilik)||!t.bilik.length)return false;
   const pilihR=ROOMS.filter((r,i)=>q.r[i]).map(r=>r[0]),pilihA=Object.fromEntries(ADDS.map((a,i)=>[a[0],q.a[i]]).filter(x=>x[1])),pilihAct=ACTS.filter((a,i)=>$('act'+i)&&$('act'+i).checked).map(a=>a[0]);
   ROOMS=t.bilik.filter(b=>b.aktif!==false).map(b=>[b.nama,+b.harga||0,b.pax||'',+b.paxMaks||0,b.katil||'',+b.sarapan||0,b.sofa?1:0,b.beranda?1:0,b.gambar||[],+b.hargaHujung||0]);
-  ADDS=(t.tambahan||[]).filter(a=>a.aktif!==false).map(a=>[a.nama,+a.harga||0,a.ikon||'lain']);
+  ADDS=(t.tambahan||[]).filter(a=>a.aktif!==false).map(a=>[a.nama,+a.harga||0,a.ikon||'lain',+a.unit||0]);
   ACTS=(t.aktiviti||[]).map(a=>[a.nama,a.info||'']);
   HUJUNG=Array.isArray(t.hujung)?t.hujung:[5,6];CUTI=t.cuti||[];
   DEP_KESELAMATAN=Number(t.depKeselamatan)||0;CIN_T=t.checkin||'2pm';COUT_T=t.checkout||'12pm';
@@ -355,18 +357,28 @@ function guna(t){
   $('subTarikh').textContent=`Masuk ${CIN_T}, keluar ${COUT_T}. Tekan tarikh check-in, kemudian tarikh check-out.`;
   $('subBilik').textContent='Setiap bilik ada satu unit sahaja. Harga semalam, termasuk sarapan.'+(ROOMS.some(r=>r[9]&&r[9]!==r[1])?` Harga lain untuk ${namaHujung().toLowerCase()}.`:'');
   $('umum').hidden=!t.pengumuman;$('umum').textContent=t.pengumuman||'';
-  q={r:ROOMS.map(r=>pilihR.includes(r[0])?1:0),a:ADDS.map(a=>pilihA[a[0]]||0)};
+  q={r:ROOMS.map(r=>pilihR.includes(r[0])?1:0),a:ADDS.map(a=>pilihA[a[0]]||0),am:ADDS.map(()=>null)};
   lukisPilihan();
   ACTS.forEach((a,i)=>{if(pilihAct.includes(a[0]))$('act'+i).checked=true});
   tandaPilihan();
   return true;
 }
-const malamA=i=>{const n=nights()||1,k=q.a[i];return !k?0:k<0?n:Math.min(k,n)};
-const labelA=i=>{const k=malamA(i);return `${ADDS[i][0]} (${k} malam)`};
-function lukisMalamA(){const n=nights();q.a.forEach((c,i)=>{const el=$('anm'+i);if(!el)return;el.hidden=!(c&&n>1);if(el.hidden)return;const k=malamA(i);el.innerHTML='Berapa malam?'+Array.from({length:n},(_,j)=>j+1).map(j=>`<button type="button" data-an="${i}" data-kn="${j===n?-1:j}" aria-pressed="${k===j}">${j===n?'Semua '+j:j}</button>`).join('')})}
+// Tambahan ikut malam: q.a[i] 0 = tiada; q.am[i] = senarai malam dipilih (null = semua malam yang ada)
+function senaraiMalam(){const a=$('cin').value,n=nights(),o=[];if(!n)return o;const d=new Date(a+'T00:00');for(let k=0;k<n;k++){o.push(ymd(d));d.setDate(d.getDate()+1)}return o}
+const adaA=i=>senaraiMalam().filter(s=>!(APENUH[ADDS[i][0]]||[]).includes(s));
+const penuhA=i=>nights()>0&&adaA(i).length===0;
+function pilihMalamA(i){if(!q.a[i])return[];const av=adaA(i);if(Array.isArray(q.am[i]))return av.filter(s=>q.am[i].includes(s));return q.a[i]>0?av.slice(0,q.a[i]):av}
+const malamA=i=>!q.a[i]?0:nights()?pilihMalamA(i).length:1;
+const dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const labelA=i=>{const L=pilihMalamA(i);return L.length?`${ADDS[i][0]} (${L.length} malam: ${L.map(dm).join(', ')})`:`${ADDS[i][0]} (1 malam)`};
+const HARI_A=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'];
+function lukisMalamA(){const n=nights(),ML=senaraiMalam();q.a.forEach((c,i)=>{const el=$('anm'+i);if(!el)return;const penuh=APENUH[ADDS[i][0]]||[];el.hidden=!(c&&n>1);if(el.hidden)return;const pil=pilihMalamA(i);
+  el.innerHTML='Malam mana?'+ML.map(s=>{const f=penuh.includes(s);return `<button type="button" data-am="${i}" data-d="${s}" aria-pressed="${pil.includes(s)}"${f?' disabled title="Sudah ditempah"':''}>${HARI_A[new Date(s+'T00:00').getDay()]} ${dm(s)}${f?' · penuh':''}</button>`}).join('')})}
+function btnA(i){const b=document.querySelector(`button[data-add="${i}"]`);if(!b)return;const full=penuhA(i);if(full&&q.a[i]){q.a[i]=0;q.am[i]=null}
+  $('a'+i).classList.toggle('on',!!q.a[i]);$('a'+i).classList.toggle('full',full);b.disabled=full;b.setAttribute('aria-pressed',!!q.a[i]);b.textContent=full?'Penuh pada tarikh ini':q.a[i]?'✓ Dipilih':'Tambah'}
 function tandaPilihan(){
   q.r.forEach((c,i)=>{$('r'+i).classList.toggle('on',!!c);const b=document.querySelector(`button[data-room="${i}"]`);b.setAttribute('aria-pressed',!!c);b.textContent=c?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni'});
-  q.a.forEach((c,i)=>{$('a'+i).classList.toggle('on',!!c);const b=document.querySelector(`button[data-add="${i}"]`);b.setAttribute('aria-pressed',!!c);b.textContent=c?'✓ Dipilih':'Tambah'});
+  q.a.forEach((c,i)=>btnA(i));
 }
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -382,7 +394,7 @@ let REF='',kunciRef='';
 const telOK=t=>{const d=String(t).replace(/\D/g,'');return /^(01\d{8,9}|601\d{8,9}|0[3-9]\d{7,8}|60[3-9]\d{7,8})$/.test(d)};
 function nights(){const a=$('cin').value,b=$('cout').value;if(!a||!b)return 0;const n=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);return n>0?n:0}
 const num=id=>Math.max(0,parseInt($(id).value)||0);
-let PENUH=[],kunci='';
+let PENUH=[],APENUH={},kunci='';
 const BULAN=['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
 const now0=new Date();let cY=now0.getFullYear(),cM=now0.getMonth();const CACHE={};
 const pad=n=>String(n).padStart(2,'0');
@@ -420,15 +432,16 @@ function pilihHari(ds){
 }
 async function semakKosong(n){
   const k=n?$('cin').value+'_'+$('cout').value:'';
-  if(k===kunci)return;kunci=k;PENUH=[];paparPenuh();
+  if(k===kunci)return;kunci=k;PENUH=[];APENUH={};paparPenuh();
   if(!n||!REKOD.startsWith('https://'))return;
-  try{const r=await fetch(`${REKOD}?a=kosong&cin=${$('cin').value}&cout=${$('cout').value}`).then(x=>x.json());if(k!==kunci)return;PENUH=r.penuh||[];paparPenuh()}catch(e){}
+  try{const r=await fetch(`${REKOD}?a=kosong&cin=${$('cin').value}&cout=${$('cout').value}`).then(x=>x.json());if(k!==kunci)return;PENUH=r.penuh||[];APENUH=r.tambahanPenuh||{};paparPenuh()}catch(e){}
 }
 function paparPenuh(){
   ROOMS.forEach((r,i)=>{const full=PENUH.includes(r[0]),b=document.querySelector(`button[data-room="${i}"]`);
     $('r'+i).classList.toggle('full',full);b.disabled=full;
     if(full&&q.r[i]){q.r[i]=0;$('r'+i).classList.remove('on');b.setAttribute('aria-pressed',false)}
     b.textContent=full?'Penuh pada tarikh ini':(q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni')});
+  ADDS.forEach((a,i)=>btnA(i));
   calc();
 }
 function nextStep(n){
@@ -440,7 +453,7 @@ function nextStep(n){
   return null;
 }
 let drafT;
-function simpanDraf(segera){clearTimeout(drafT);const tulis=()=>{try{localStorage.setItem('drafAD',JSON.stringify({v:1,f:Object.fromEntries(['nama','tel','emel','alamat','nota','cin','cout','dewasa','kanak','kereta'].map(k=>[k,$(k).value])),r:q.r,a:q.a,an:1,act:ACTS.map((x,i)=>$('act'+i).checked)}))}catch(e){}};if(segera)tulis();else drafT=setTimeout(tulis,400)}
+function simpanDraf(segera){clearTimeout(drafT);const tulis=()=>{try{localStorage.setItem('drafAD',JSON.stringify({v:1,f:Object.fromEntries(['nama','tel','emel','alamat','nota','cin','cout','dewasa','kanak','kereta'].map(k=>[k,$(k).value])),r:q.r,a:q.a,am:q.am,an:1,act:ACTS.map((x,i)=>$('act'+i).checked)}))}catch(e){}};if(segera)tulis();else drafT=setTimeout(tulis,400)}
 addEventListener('pagehide',()=>simpanDraf(true));
 function pulihDraf(){
   let d;try{d=JSON.parse(localStorage.getItem('drafAD')||'null')}catch(e){}
@@ -448,7 +461,7 @@ function pulihDraf(){
   Object.entries(d.f||{}).forEach(([k,v])=>{if($(k)&&v!=null)$(k).value=v});
   if($('cin').value&&$('cin').value<today){$('cin').value='';$('cout').value=''}
   (d.r||[]).forEach((c,i)=>{if(c&&ROOMS[i]){q.r[i]=1;$('r'+i).classList.add('on');const b=document.querySelector(`button[data-room="${i}"]`);b.setAttribute('aria-pressed',true);b.textContent='✓ Dipilih (tekan untuk batal)'}});
-  (d.a||[]).forEach((c,i)=>{if(c&&ADDS[i]){q.a[i]=c===1&&!d.an?-1:c;$('a'+i).classList.add('on');const b=document.querySelector(`button[data-add="${i}"]`);b.setAttribute('aria-pressed',true);b.textContent='✓ Dipilih'}});
+  (d.a||[]).forEach((c,i)=>{if(c&&ADDS[i]){q.a[i]=c===1&&!d.an?-1:c;if(Array.isArray((d.am||[])[i]))q.am[i]=d.am[i];btnA(i)}});
   (d.act||[]).forEach((c,i)=>{if($('act'+i))$('act'+i).checked=!!c});
   if($('cin').value){cY=+$('cin').value.slice(0,4);cM=+$('cin').value.slice(5,7)-1}
 }
@@ -471,8 +484,8 @@ function calc(){
   simpanDraf();
   return {n,total,dep};
 }
-document.addEventListener('click',e=>{const an=e.target.closest('button[data-an]');if(an){q.a[+an.dataset.an]=+an.dataset.kn;calc();return}});
-document.addEventListener('click',e=>{const ad=e.target.closest('button[data-add]');if(ad){const i=+ad.dataset.add;q.a[i]=q.a[i]?0:-1;$('a'+i).classList.toggle('on',!!q.a[i]);ad.setAttribute('aria-pressed',!!q.a[i]);ad.textContent=q.a[i]?'✓ Dipilih':'Tambah';calc();return}const p=e.target.closest('button[data-room]');if(p){const i=+p.dataset.room;q.r[i]=q.r[i]?0:1;$('r'+i).classList.toggle('on',!!q.r[i]);p.setAttribute('aria-pressed',!!q.r[i]);p.textContent=q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni';calc();return}const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;q[k][i]=Math.max(0,Math.min(9,q[k][i]+ +b.dataset.d));$(k+'o'+i).textContent=q[k][i];$(k+i).classList.toggle('on',q[k][i]>0);calc()});
+document.addEventListener('click',e=>{const an=e.target.closest('button[data-am]');if(!an||an.disabled)return;const i=+an.dataset.am,d=an.dataset.d;let L=pilihMalamA(i);L=L.includes(d)?L.filter(x=>x!==d):L.concat(d).sort();if(L.length){q.a[i]=-1;q.am[i]=L}else{q.a[i]=0;q.am[i]=null}btnA(i);calc()});
+document.addEventListener('click',e=>{const ad=e.target.closest('button[data-add]');if(ad){const i=+ad.dataset.add;if(ad.disabled)return;q.a[i]=q.a[i]?0:-1;q.am[i]=null;btnA(i);calc();return}const p=e.target.closest('button[data-room]');if(p){const i=+p.dataset.room;q.r[i]=q.r[i]?0:1;$('r'+i).classList.toggle('on',!!q.r[i]);p.setAttribute('aria-pressed',!!q.r[i]);p.textContent=q.r[i]?'✓ Dipilih (tekan untuk batal)':'Pilih bilik ni';calc();return}const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;q[k][i]=Math.max(0,Math.min(9,q[k][i]+ +b.dataset.d));$(k+'o'+i).textContent=q[k][i];$(k+i).classList.toggle('on',q[k][i]>0);calc()});
 ['cin','cout','dewasa','kanak','kereta'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='cin'&&$('cin').value)$('cout').min=$('cin').value;calc();if(id==='cin'||id==='cout'){const v=$(id).value;if(v){cY=+v.slice(0,4);cM=+v.slice(5,7)-1}lukisKal()}}));
 ['nama','tel','emel','alamat','nota'].forEach(id=>$(id).addEventListener('input',()=>{$(id).classList.remove('err');if(id==='tel')$('telHint').hidden=true;calc()}));
 $('tel').addEventListener('blur',()=>{const v=$('tel').value.trim();$('telHint').hidden=!v||telOK(v)});
