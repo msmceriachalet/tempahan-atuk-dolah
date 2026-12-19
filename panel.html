@@ -69,7 +69,22 @@ main{max-width:760px;margin:auto;padding:16px;display:grid;gap:14px}
 .wa{display:inline-flex;align-items:center;min-height:40px;border-radius:10px;background:var(--wa);color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:8px 12px}
 details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
 textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#15251b;color:#fff;padding:12px 18px;border-radius:12px;max-width:92vw;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+
+:root{--navh:0px}
+body.adanav{--navh:calc(66px + env(safe-area-inset-bottom))}
+body.adanav main{padding-bottom:calc(var(--navh) + 16px)}
+#tabs{display:none}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.bnav button{position:relative;border:0;background:none;color:var(--mute);display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:700;cursor:pointer;padding:4px 0;min-height:54px}
+.bnav svg{width:24px;height:24px;padding:4px 16px;border-radius:99px;box-sizing:content-box}
+.bnav button[aria-pressed=true]{color:var(--forest)}
+.bnav button[aria-pressed=true] svg{background:light-dark(#dcebdc,#24382a)}
+.bnav .bd{position:absolute;top:0;left:calc(50% + 6px);min-width:20px;height:20px;border-radius:99px;background:#c0392b;color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px;border:2px solid var(--card)}
+.lagi{position:fixed;left:0;right:0;bottom:var(--navh);z-index:8;background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.15);padding:8px 12px 12px;display:grid;gap:4px;max-width:760px;margin:auto}
+.lagi button{display:flex;justify-content:space-between;align-items:center;min-height:52px;border:0;border-radius:12px;background:transparent;color:var(--ink);font-size:16px;font-weight:700;padding:0 14px;cursor:pointer;text-align:left}
+.lagi button:active{background:var(--soft)}
+.lagi b{color:var(--mute);font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(var(--navh) + 20px);transform:translateX(-50%);background:#15251b;color:#fff;padding:12px 18px;border-radius:12px;max-width:92vw;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .empty{text-align:center;color:var(--mute);padding:30px}
 .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .calh button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;cursor:pointer}
@@ -122,7 +137,7 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:99px;padding:4px 6px 4px 12px;font-size:14px}
 .chips button{border:0;background:transparent;color:var(--ink);font-size:18px;width:30px;height:30px;cursor:pointer}
-.savebar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:10px;align-items:center;z-index:4}
+.savebar{position:sticky;bottom:var(--navh);background:var(--bg);padding:10px 0;display:flex;gap:10px;align-items:center;z-index:4}
 .savebar .btn{flex:1}
 .savebar span{font-size:13px;color:var(--warn);font-weight:700}
 </style>
@@ -146,6 +161,8 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 <button class="btn" type="button" id="muat" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Muat semula senarai</button>
 </div>
 </main>
+<nav class="bnav" id="bnav" hidden aria-label="Menu utama"></nav>
+<div class="lagi" id="lagi" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <script>
 {
@@ -216,9 +233,19 @@ function kalendar(){
   (kDay>=today&&bolehTutup.length?`<details class="box set"><summary style="font-weight:800;cursor:pointer;min-height:40px">Tutup bilik malam ${fmt(kDay)}</summary><div style="display:grid;gap:10px;margin-top:8px"><div class="row">${bolehTutup.map(b=>`<label class="ck"><input type="checkbox" class="kTutup" value="${esc(b.nama)}">${esc(b.nama)}${isiK.includes(b.nama)?' <small class="meta">(ada tempahan)</small>':''}</label>`).join('')}<label class="ck"><input type="checkbox" class="kTutup" value="Semua">Semua bilik</label></div><label class="fl">Sebab (untuk staf)<input type="text" id="kSebab" placeholder="Cth: baiki aircond, guna sendiri"></label><button type="button" class="btn" id="kTutupBtn">Tutup bilik</button></div></details>`:'')+L.map(card).join('');
   $('list').innerHTML=h;
 }
+const IKON={dashboard:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',kalendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',tempahan:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',tindakan:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',lagi:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+let LAGI=false;
+function lukisNav(){
+  const nav=$('bnav');if(!nav)return;document.body.classList.toggle('adanav',TAB!=='manual');nav.hidden=TAB==='manual';if(TAB==='manual')LAGI=false;
+  const n=k=>DATA.filter((TABS.find(t=>t[0]===k)||[,,()=>false])[2]).length;
+  const item=(k,l,aktif,bd)=>`<button type="button" ${k==='lagi'?'data-lagi="1"':`data-tab="${k}"`} aria-pressed="${aktif}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[k]}</svg>${bd?`<span class="bd">${bd}</span>`:''}${l}</button>`;
+  nav.innerHTML=item('dashboard','Utama',TAB==='dashboard')+item('kalendar','Kalendar',TAB==='kalendar')+item('tempahan','Tempahan',TAB==='tempahan')+item('tindakan','Tindakan',TAB==='tindakan',n('tindakan'))+item('lagi','Lagi',LAGI||TAB==='hariini'||TAB==='tetapan');
+  const lg=$('lagi');lg.hidden=!LAGI;
+  lg.innerHTML=`<button type="button" data-tab="hariini">Hari ini (masuk & menginap) <b>${n('hariini')}</b></button><button type="button" data-lg="tambah">+ Tambah tempahan</button><button type="button" data-tab="tetapan">Tetapan (harga, bilik, tutup tarikh)</button><button type="button" data-lg="muat">Muat semula data</button><button type="button" data-lg="keluar" style="color:var(--warn)">Keluar</button>`;
+}
 function render(){
-  $('tabs').innerHTML=TABS.map(t=>`<button type="button" data-tab="${t[0]}" aria-pressed="${TAB===t[0]}">${t[1]}${t[0]==='kalendar'||t[0]==='tetapan'||t[0]==='dashboard'?'':`<b>${DATA.filter(t[2]).length}</b>`}</button>`).join('');
-  $('cari').hidden=TAB==='kalendar'||TAB==='tetapan'||TAB==='manual'||TAB==='dashboard';$('muat').hidden=TAB==='tetapan'||TAB==='manual';$('tambahT').hidden=TAB==='tetapan'||TAB==='manual';
+  lukisNav();
+  $('cari').hidden=TAB==='kalendar'||TAB==='tetapan'||TAB==='manual'||TAB==='dashboard';$('muat').hidden=TAB==='tetapan'||TAB==='manual';$('tambahT').hidden=TAB!=='tempahan';
   if(TAB==='manual'){borangManual();if($('mBeza')){if(EDIT)isiEdit(EDIT);else lukisManual()}return}
   if(TAB==='dashboard')return dashboard();
   if(TAB==='kalendar')return kalendar();
@@ -552,7 +579,10 @@ document.addEventListener('click',async e=>{
 addEventListener('beforeunload',e=>{if(ubah){e.preventDefault();e.returnValue=''}});
 document.addEventListener('change',e=>{if(e.target.matches('select[data-row]'))tukar(e.target);if(e.target.id==='tapis'){TAPIS=e.target.value;BUKA='';store.set('tapisAD',TAPIS);render()}if(e.target.id==='susun'){SUSUN=e.target.value;store.set('susunAD',SUSUN);render()}});
 document.addEventListener('click',async e=>{
-  const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;BUKA='';render();return}
+  const lgb=e.target.closest('[data-lagi]');if(lgb){LAGI=!LAGI;lukisNav();return}
+  const lgo=e.target.closest('[data-lg]');if(lgo){LAGI=false;lukisNav();const k=lgo.dataset.lg;if(k==='tambah')$('tambahT').click();else if(k==='muat')$('muat').click();else if(k==='keluar')$('keluar').click();return}
+  if(LAGI&&!e.target.closest('#lagi')){LAGI=false;lukisNav()}
+  const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;BUKA='';LAGI=false;render();scrollTo(0,0);return}
   const ca=e.target.closest('[data-carta]');if(ca){CARTA=ca.dataset.carta;render();return}
   const cy=e.target.closest('[data-cy]');if(cy){CY+=+cy.dataset.cy;render();return}
   const km=e.target.closest('[data-km]');if(km){kM+=+km.dataset.km;if(kM<0){kM=11;kY--}if(kM>11){kM=0;kY++}render();return}
