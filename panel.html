@@ -82,6 +82,15 @@ textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:v
 .dl div.r>span{flex:1}
 .dh{font-size:16px;margin:0 0 8px}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--forest);border-radius:99px}
+.card .top{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:10px}.card .top>div{flex:1;min-width:0}
+#mBatal{flex:none!important}
+.ed{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--forest);font-weight:800;padding:6px 14px;cursor:pointer;flex:none}
+.bayar summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px dashed var(--forest);color:var(--forest);font-weight:800}
+.bayar summary::-webkit-details-marker{display:none}
+.bayar[open] summary{margin-bottom:8px}
+.bayar input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;font-size:16px;flex:1 1 120px}
+.mBaki{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:700}
+.mBaki b{font-size:20px}
 .calg button i.tutup{background:light-dark(#e3e3e3,#3a3a3a);color:var(--mute)}
 .set h2{font-size:18px;margin:0 0 4px}
 .set .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
@@ -162,7 +171,7 @@ async function muat(senyap){
   try{const r=await api({op:'senarai'});if(!r.ok)throw new Error(r.err);
     const baru=DATA.length&&r.list.filter(x=>x.status==='Baru'&&!DATA.some(d=>d.id===x.id)).length;
     DATA=r.list;
-    const fokus=document.activeElement&&document.activeElement.matches('textarea,select');
+    const fokus=document.activeElement&&document.activeElement.matches('textarea,select,input');
     if(TAB==='tetapan'||TAB==='manual'){if(!senyap)render()}else if(!senyap||!fokus)render();
     const d=new Date();$('masaK').textContent=`Dikemas kini ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · auto setiap minit`;
     if(baru)toast(`${baru} tempahan baru masuk`);
@@ -222,14 +231,14 @@ function card(x){
   const kini=x.status!=='Batal'&&x.cin<=today&&x.cout>=today;
   const wa=[['sah','Sahkan deposit'],...(x.kunci?[['resit',x.status==='Baru'?'Hantar invois':'Hantar resit']]:[]),['baki','Peringatan baki'],['tiba','Info ketibaan'],['terima','Terima kasih']].map(w=>`<a class="wa" href="${esc(msg(x,w[0]))}" target="_blank" rel="noopener">${w[1]}</a>`).join('');
   return `<article class="card" data-s="${esc(x.status)}">
-<div class="top"><div><h2>${esc(x.nama)}</h2><div class="meta">${esc(x.id)} · ${esc(x.tel)} · dihantar ${esc(x.masa)}</div></div>${kini?'<span class="today">Sedang menginap</span>':''}</div>
+<div class="top"><div><h2>${esc(x.nama)}</h2><div class="meta">${esc(x.id)} · ${esc(x.tel)} · dihantar ${esc(x.masa)}</div>${kini?'<span class="today" style="display:inline-block;margin-top:6px">Sedang menginap</span>':''}</div><button type="button" class="ed" data-edit="${x.row}" data-id="${esc(x.id)}" aria-label="Edit atau padam tempahan ${esc(x.nama)}">✎ Edit</button></div>
 <div class="dates">${fmt(x.cin)} → ${fmt(x.cout)} · ${esc(x.malam)} malam</div>
 <div><b>${esc(bilikTeks(x))}</b><div class="meta">${esc(x.dewasa)} dewasa, ${esc(x.kanak)} kanak-kanak, ${esc(x.kereta)} kenderaan${x.tambahan?' · '+esc(x.tambahan):''}</div>${x.aktiviti?`<div class="meta">Berminat: ${esc(x.aktiviti)}</div>`:''}${x.catatan?`<div class="meta">Catatan tetamu: ${esc(x.catatan)}</div>`:''}</div>
 <div class="money"><div><span>Jumlah</span><b>${rm(x.jumlah)}</b></div><div><span>Deposit</span><b>${rm(x.deposit)}</b></div><div><span>Baki${baki>0?(akhirBaki(x)?' · sebelum '+fmt(akhirBaki(x)).slice(0,5):' · check-in'):''}</span><b>${rm(baki)}</b></div></div>
+${x.status!=='Batal'&&baki>0?`<details class="bayar"><summary>+ Rekod bayaran</summary><div class="row"><input type="number" id="b${x.row}" min="1" inputmode="numeric" placeholder="Jumlah diterima (RM)" aria-label="Jumlah bayaran diterima"><button class="btn" type="button" data-bayar="${x.row}" data-id="${esc(x.id)}">Simpan bayaran</button></div><p class="meta" style="margin:6px 0 0">Masukkan jumlah yang baru diterima sahaja. Sistem tambah sendiri kepada ${x.status==='Baru'?'bayaran':'deposit '+rm(x.deposit)}${x.status==='Baru'?' dan tukar status kepada "Deposit diterima"':''}.</p></details>`:''}
 <div class="row"><label class="meta" for="s${x.row}">Status</label><select id="s${x.row}" data-row="${x.row}" data-id="${esc(x.id)}">${STATUS.map(s=>`<option${s===x.status?' selected':''}>${s}</option>`).join('')}</select></div>
 ${x.resit?`<div class="meta">Resit: ${esc(x.resit)}</div>`:''}
 <div class="row">${wa}</div>
-<button type="button" class="btn" data-edit="${x.row}" data-id="${esc(x.id)}" style="background:transparent;color:var(--forest);border:1px solid var(--forest)">✎ Edit atau padam tempahan</button>
 <details${x.nota?' open':''}><summary>Nota staf</summary><textarea rows="2" id="n${x.row}">${esc(x.nota)}</textarea><button class="btn" type="button" data-nota="${x.row}" data-id="${esc(x.id)}" style="margin-top:6px">Simpan nota</button></details>
 </article>`;
 }
@@ -357,6 +366,17 @@ document.addEventListener('click',async e=>{
   }
 });
 const PENUHS=['Deposit diterima','Selesai bayar'];
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-bayar]');if(!b)return;
+  const row=+b.dataset.bayar,id=b.dataset.id,inp=$('b'+row),amaun=Math.round(+inp.value||0),x=DATA.find(d=>d.row===row);
+  if(!(amaun>0)){toast('Masukkan jumlah bayaran');inp.focus();return}
+  const dibayar=(x.status==='Baru'?0:Number(x.deposit)||0)+amaun,baki=Math.max(0,(Number(x.jumlah)||0)-dibayar);
+  if(!(await sahkan(`Rekod bayaran ${rm(amaun)} daripada ${x.nama}? Sudah dibayar: ${rm(dibayar)} · ${baki?'Baki: '+rm(baki):'Bayaran penuh, status jadi "Selesai bayar"'}`)))return;
+  const hantar=async paksa=>{b.disabled=true;b.textContent='Menyimpan...';
+    try{const r=await api({op:'bayar',row,id,amaun,paksa:!!paksa});
+      if(!r.ok&&r.bertindih){b.disabled=false;b.textContent='Simpan bayaran';if(await sahkan(r.err+' Simpan juga?'))return hantar(true);return}
+      if(!r.ok)throw new Error(r.err);toast((r.hasil||[]).join(' · '));await muat()}
+    catch(err){toast('Gagal: '+err.message);b.disabled=false;b.textContent='Simpan bayaran'}};
+  hantar(false)});
 // Tutup / buka bilik terus dari Kalendar
 async function simpanTutup(ubahFn,okMsg){
   try{const r0=await api({op:'tetapan'});if(!r0.ok)throw new Error(r0.err);const t=r0.t;ubahFn(t);const r=await api({op:'simpanTetapan',t});if(!r.ok)throw new Error(r.err);TS=r.t;TSA=JSON.stringify(r.t);TE=null;toast(okMsg);render()}
@@ -388,11 +408,13 @@ ${EDIT?`<h2>Edit tempahan ${esc(EDIT.id)}</h2><p class="sub" style="margin:0">Ub
 <div id="mSama"><p class="fl" style="margin:0 0 4px">Bilik *</p><div class="row">${TS.bilik.map(b=>`<label class="ck"><input type="checkbox" class="mBilik" value="${esc(b.nama)}">${esc(b.nama)}</label>`).join('')}</div></div>
 <div id="mMalam" hidden></div>
 ${TS.tambahan.length?`<div><p class="fl" style="margin:0 0 4px">Tambahan (berapa malam)</p><div class="fg">${TS.tambahan.map((a,i)=>`<label>${esc(a.nama)}<select class="mTam" data-i="${i}"><option value="0">Tiada</option></select></label>`).join('')}</div></div>`:''}
-<div class="fg"><label>Status<select id="mStatus"><option>Deposit diterima</option><option>Selesai bayar</option><option>Baru</option>${EDIT?'<option>Batal</option>':''}</select></label><label>Jumlah (RM)<input type="number" id="mJumlah" min="0" inputmode="numeric"></label><label>Deposit dibayar (RM, kosong = 50%)<input type="number" id="mDep" min="0" inputmode="numeric"></label></div>
+<label class="fl">Status<select id="mStatus"><option>Deposit diterima</option><option>Selesai bayar</option><option>Baru</option>${EDIT?'<option>Batal</option>':''}</select></label>
+<div class="fg"><label>Jumlah (RM)<input type="number" id="mJumlah" min="0" inputmode="numeric"></label><label>Deposit dibayar (RM, kosong = 50%)<input type="number" id="mDep" min="0" inputmode="numeric"></label></div>
+<div class="mBaki" id="mBaki" hidden><span>Baki perlu dibayar</span><b id="mBakiV">RM0</b></div>
 <p class="meta" id="mKira" style="margin:0"></p>
 <label class="fl">Catatan<textarea id="mCatatan" rows="2" placeholder="Cth: tempahan melalui WhatsApp Oktober, bayar deposit tunai"></textarea></label>
 <label class="ck"><input type="checkbox" id="mResit">Hantar emel resit kepada tetamu (perlu emel)</label>
-<div class="row"><button class="btn" type="button" id="mSimpan">${EDIT?'Simpan perubahan':'Simpan tempahan'}</button><button class="btn" type="button" id="mBatal" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Batal</button>${EDIT?'<button class="del" type="button" id="mPadam" style="margin-left:auto">Padam tempahan</button>':''}</div>
+<div class="savebar"><button class="btn" type="button" id="mSimpan">${EDIT?'Simpan perubahan':'Simpan tempahan'}</button><button class="btn" type="button" id="mBatal" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Batal</button></div>${EDIT?'<div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px"><p class="meta" style="margin:0">Tersilap masuk atau tempahan berganda? Padam terus. Untuk tetamu yang batal, tukar status kepada "Batal" sahaja.</p><button class="del" type="button" id="mPadam">Padam tempahan</button></div>':''}
 </div>`;
 }
 const hujungM=ds=>(TS.hujung||[]).includes(new Date(ds+'T00:00').getDay())||(TS.cuti||[]).includes(ds);
@@ -417,8 +439,9 @@ function isiEdit(x){
   kiraManual();
 }
 function pelanManual(){const p={};document.querySelectorAll('.mPm:checked').forEach(x=>(p[x.dataset.m]=p[x.dataset.m]||[]).push(x.value));return p}
+function bakiManual(){const j=+$('mJumlah').value||0,st=$('mStatus').value,dv=$('mDep').value,dep=dv===''?Math.ceil(j/2):(+dv||0),bk=st==='Selesai bayar'?0:st==='Baru'?j:Math.max(0,j-dep);$('mBaki').hidden=!j||st==='Batal';$('mBakiV').textContent=rm(bk);$('mBaki').firstElementChild.textContent=st==='Baru'?'Belum bayar (jumlah)':'Baki perlu dibayar'}
 function kiraManual(){
-  const malam=malamManual();if(!malam.length){$('mKira').textContent='';return}
+  const malam=malamManual();if(!malam.length){$('mKira').textContent='';bakiManual();return}
   const beza=$('mBeza').checked,p=pelanManual(),harga=(nama,ds)=>{const r=TS.bilik.find(b=>b.nama===nama);return r?(hujungM(ds)&&r.hargaHujung?r.hargaHujung:r.harga):0};
   const sama=[...document.querySelectorAll('.mBilik:checked')].map(x=>x.value);
   const jb=malam.reduce((t,ds)=>t+(beza?(p[ds]||[]):sama).reduce((u,n)=>u+harga(n,ds),0),0);
@@ -426,8 +449,9 @@ function kiraManual(){
   const jum=jb+jt;
   if(!jumlahSendiri)$('mJumlah').value=jum||'';
   $('mKira').textContent=`${malam.length} malam · ikut harga semasa ${rm(jum)}${jumlahSendiri?' (anda isi jumlah sendiri)':''}. Ubah jumlah jika harga sebenar berbeza.`;
+  bakiManual();
 }
-document.addEventListener('input',e=>{if(TAB!=='manual')return;if(e.target.id==='mJumlah')jumlahSendiri=e.target.value!=='';if(e.target.matches('#mCin,#mCout,#mBeza'))lukisManual();else if(e.target.matches('.mBilik,.mTam,.mPm'))kiraManual();if(e.target.id==='mCin'&&$('mCin').value)$('mCout').min=$('mCin').value});
+document.addEventListener('input',e=>{if(TAB!=='manual')return;if(e.target.id==='mJumlah')jumlahSendiri=e.target.value!=='';if(e.target.matches('#mJumlah,#mDep,#mStatus'))bakiManual();if(e.target.matches('#mCin,#mCout,#mBeza'))lukisManual();else if(e.target.matches('.mBilik,.mTam,.mPm'))kiraManual();if(e.target.id==='mCin'&&$('mCin').value)$('mCout').min=$('mCin').value});
 document.addEventListener('click',async e=>{
   if(TAB!=='manual')return;
   if(e.target.closest('#mBatal')){TAB=TABLAMA;EDIT=null;render();return}
